@@ -432,4 +432,16 @@
       else if (e.key === "ArrowLeft" && items.length > 1) step(-1);
     });
   })();
+
+  /* ---------- BibTeX copy ---------- */
+  (function () {
+    var btn = $("#cite-copy"), code = $("#cite-bibtex");
+    if (!btn || !code || !navigator.clipboard) return;
+    btn.addEventListener("click", function () {
+      navigator.clipboard.writeText(code.textContent).then(function () {
+        btn.textContent = "Copied!";
+        setTimeout(function () { btn.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
 })();

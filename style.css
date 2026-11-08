@@ -83,6 +83,8 @@ button { font: inherit; color: inherit; }
   border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(0, 0, 0, 0.25); transition: border-color .2s, background .2s;
 }
 .nav-btn:hover { border-color: rgba(255, 255, 255, 0.5); }
+a.nav-btn { display: inline-flex; align-items: center; gap: 6px; }
+.nav-btn svg { width: 14px; height: 14px; fill: currentColor; }
 .nav-burger { display: none; width: 34px; height: 34px; padding: 9px 8px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; flex-direction: column; justify-content: space-between; }
 .nav-burger span { display: block; height: 2px; border-radius: 1px; background: var(--text); transition: transform .2s, opacity .2s; }
 .nav.menu-open .nav-burger span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
@@ -182,6 +184,15 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .facts li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
 .facts strong { display: block; font-family: var(--display); font-size: 1.7rem; color: var(--text); line-height: 1.2; }
 .facts span { font-size: 0.85rem; color: var(--muted); line-height: 1.4; display: block; }
+
+/* ---------- Citation ---------- */
+.cite-card { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; }
+.cite-copy {
+  position: absolute; top: 12px; right: 12px; font: 600 0.72rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 6px 12px; border-radius: 8px; border: 1px solid #34404d; background: var(--surface-2); cursor: pointer; transition: background .2s, color .2s, border-color .2s;
+}
+.cite-copy:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.cite-bibtex { margin: 0; overflow-x: auto; font: 0.82rem/1.7 var(--mono); color: #c3ccd5; white-space: pre; }
 
 .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
 .pillar {
