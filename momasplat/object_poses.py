@@ -671,8 +671,23 @@ def build(cfg: dict, demo: str, out: str | None = None) -> str:
     K = json.load(open(cfg["intrinsics_json"]))
     F = float(K["fy"])
     KINV = np.linalg.inv(np.array([[K["fx"], 0, K["cx"]], [0, K["fy"], K["cy"]], [0, 0, 1.0]]))
-    G = json.load(open(cfg["start_stop_json"]))[demo]
-    MO = json.load(open(cfg["ik_start_end_json"]))[demo]
+    # Name the demo rather than letting a KeyError out: every other command reports an unknown
+    # demo clearly, and a bare `KeyError: 'demo_x'` traceback says nothing about which file is
+    # missing it or what the valid names are.
+    _G_all = json.load(open(cfg["start_stop_json"]))
+    _MO_all = json.load(open(cfg["ik_start_end_json"]))
+    for _name, _d, _f in (("start_stop_json", _G_all, cfg["start_stop_json"]),
+                          ("ik_start_end_json", _MO_all, cfg["ik_start_end_json"])):
+        if demo not in _d:
+            _have = ", ".join(sorted(_d)[:12]) + (" ..." if len(_d) > 12 else "")
+            raise SystemExit(
+                f"momasplat object-poses: {demo!r} is not in {_name}:\n"
+                f"    {_f}\n"
+                f"  that file has {len(_d)} demo(s): {_have}\n"
+                "  `momasplat demos --domain <d> --variant <v>` lists the ones that can be "
+                "generated.")
+    G = _G_all[demo]
+    MO = _MO_all[demo]
     g_lo, g_hi = int(G[0]), int(G[1])
     offset = g_lo - int(MO[0])
     print(f"[momasplat] {demo}: global [{g_lo},{g_hi}]  local [{MO[0]},{MO[1]}]  offset {offset}")
