@@ -4,17 +4,9 @@
 
 - **Conda / Miniconda**
 - **One CUDA GPU.** An IK lane holds about 19 GB, so a 48 GB card fits two.
-- **Disk.** Measured on a clean run of the steps below:
-
-    | | |
-    |---|---|
-    | the environment, with Isaac | **21 GB** |
-    | the environment, without Isaac (reconstruction only) | **7.6 GB** |
-    | model weights (SAM-2 + GroundingDINO 2.5 GB, VGGT tracker 4.7 GB) | **7.5 GB** |
-    | BEHAVIOR-1K's `--dataset` (the Tiago assets) | theirs, not measured here |
-
-    Captures and run outputs are far larger than any of it — a scene splat's checkpoints alone
-    run to a few GB per tree.
+- **Disk**, measured on a clean run: **21 GB** for the environment with Isaac (7.6 GB without
+  it, if you are only reconstructing), plus **7.5 GB** of model weights, plus BEHAVIOR-1K's own
+  `--dataset`. Captures and run outputs are far larger than any of it.
 - Isaac Sim's own prerequisites, which are in the
   [BEHAVIOR-1K](https://github.com/StanfordVL/BEHAVIOR-1K) documentation.
 
@@ -117,55 +109,33 @@ python install.py --dry-run    # see every command first, run nothing
 python install.py
 ```
 
-That installs splatting, COLMAP, segmentation and object reconstruction into the environment
-that owns the interpreter you ran it with, applies our changes to the upstream repositories we
-cannot fork, downloads the SAM-2 and GroundingDINO weights (~2.5 GB — `--no-checkpoints` skips
-them and lists them as deferred rather than failing the install), and verifies each step. It is ordered so a failure stops before the next one can confuse
-it.
+It installs splatting, COLMAP, segmentation and object reconstruction into whichever
+environment owns the interpreter you ran it with, applies our patches to the upstream
+repositories we cannot fork, fetches the SAM-2 and GroundingDINO weights (~2.5 GB), and verifies
+each step. It stops at the first failure, because that step's own error is the one worth
+reading; run it again afterwards and what already succeeded is skipped.
 
-Every `pip install` is constrained to `torch==2.6.0+cu124`: `transformers`, `timm` and `kornia`
-will each happily pull a newer torch, which silently breaks Isaac and gsplat.
+A few things worth knowing:
 
-It stops at the first step that fails, because that step's own error is the one worth reading.
-Run it again after fixing it; what already succeeded is skipped or cheap to repeat.
+- Every `pip install` is constrained to `torch==2.6.0+cu124`. `transformers`, `timm` and
+  `kornia` will each happily pull a newer torch, which silently breaks Isaac and gsplat.
+- **Four steps compile CUDA extensions** — `fused-ssim`, the WildGaussians rasteriser,
+  `simple_knn`, curobo — a few minutes each with no output. They are skipped once they import;
+  `--rebuild` forces them, which you need after any torch change.
+- Those builds need a CUDA **toolkit**, not just a driver. If there is no system `nvcc`,
+  `install.py` installs `cuda-nvcc`, `cuda-cudart-dev`, `cuda-cudart` and `cuda-cccl` at 12.4
+  and exports `CUDA_HOME`. Set `CUDA_HOME` yourself to use one you already have.
+- `--no-checkpoints` skips the weights and lists them as deferred rather than failing.
 
-Four of the steps compile CUDA extensions — `fused-ssim`, the WildGaussians rasteriser,
-`simple_knn` and curobo — so expect a few minutes each with no output. Those are the only parts
-that build from source, and the scene splat and the IK respectively will not run without them.
-They are skipped on a re-run once they import, so fixing a later failure does not pay for them
-again. Use `--rebuild` to force them — and do that if you ever change the torch version, since
-an extension compiled against a different torch keeps importing until it is rebuilt.
-
-They need a CUDA **toolkit**, not just a driver: `nvcc`. BEHAVIOR-1K's `--cuda-version` only
-chooses the torch wheel, so if there is no system CUDA `install.py` installs
-`cuda-nvcc=12.4` + `cuda-cudart-dev=12.4` + `cuda-cudart=12.4` + `cuda-cccl=12.4` into the
-environment and exports `CUDA_HOME` for the builds. Set `CUDA_HOME` yourself to use a toolkit
-you already have.
-
-!!! warning "Pin `cuda-cudart` as well as `cuda-cudart-dev`, or nothing links"
-    All four of those pins matter, and `cuda-cudart` is the one that is easy to leave off.
-    `cuda-cudart-dev=12.4` ships `lib/libcudart.so` as a symlink to `libcudart.so.12.4.127`,
-    while an unpinned `cuda-cudart` floats to whatever `cuda-version` pulls — 12.9.79 when this
-    was measured. The development symlink then points at a file nothing provides, and every
-    CUDA extension fails at the **link** step:
-
-    ```
-    ld: cannot find -lcudart: No such file or directory
-    ```
-
-    It reads like a missing toolkit, and `find` shows three `libcudart` files sitting right
-    there. If you install the toolkit by hand, pin all four to the same minor.
+!!! warning "Installing the toolkit by hand? Pin all four to the same minor"
+    `cuda-cudart` is the one that is easy to leave off, and leaving it off makes every CUDA
+    extension fail at the link step with `ld: cannot find -lcudart` —
+    [why](troubleshooting.md#installing).
 
 !!! note "Installing where there is no GPU"
-    Building works on a machine with no visible device, but torch then cannot detect which
-    architectures to compile for and fails with a bare `IndexError`. `install.py` sets
-    `TORCH_CUDA_ARCH_LIST="7.5;8.0;8.6;8.9+PTX"` when it finds no device; set it yourself for a
-    card outside that range. With a GPU visible it is left alone, which builds for that card
-    only and is faster.
-
-!!! tip "If `python` is Python 2 on your machine"
-    It still is on many. `install.py` will say so and tell you to use `python3 install.py`
-    rather than failing with a syntax error.
+    It works. `install.py` sets `TORCH_CUDA_ARCH_LIST="7.5;8.0;8.6;8.9+PTX"` when it finds no
+    device, because torch otherwise cannot tell what to compile for; set it yourself for a card
+    outside that range.
 
 ## 4. Check the install
 
@@ -173,24 +143,18 @@ you already have.
 momasplat check                # or: python install.py --check
 ```
 
-It reports every component the pipeline imports and, for anything missing, what that component
-is needed for. Two of the checks are worth knowing about, because a missing package is not the
-only way this goes wrong:
+It reports every component the pipeline imports and, for anything missing, what it is needed
+for. A clean run prints *"Everything the pipeline imports is present."*
 
-- **`pipeline imports`** imports the pipeline's own entry points, which catches a repo that is
-  present but not where a stage looks for it.
-- **`object splat loader`** imports `object-gsplat`'s `simple_trainer.py` the way the pipeline
-  does — through `importlib`, on a path built at runtime. Generation rebuilds the splat from
-  that file, so it executes those imports on every run, and nothing else here reaches it.
-  A gap shows up minutes into a run, after the sampler, rather than at install time.
+The last two checks matter most, because a missing package is not the only way this goes wrong:
+`pipeline imports` catches a repository that is present but not where a stage looks for it, and
+`object splat loader` imports the file generation loads at runtime to rebuild the splat — a gap
+there surfaces minutes into a run rather than now.
 
-A clean run prints *"Everything the pipeline imports is present."*
-
-`momasplat check` answers "can I run the pipeline", so it counts a missing GPU and a missing
-Isaac. The install itself does not: it ends by listing the same components, but **only what
-`install.py` installs sets its exit code**, with the two it does not install printed under
-*"things install.py does not install"*. So a complete install on a machine with no GPU visible,
-or one where you are installing Isaac separately as above, still exits 0.
+!!! note "`check` and `install.py` count different things"
+    `check` answers "can I run the pipeline", so it counts a missing GPU and a missing Isaac.
+    The install's own exit code counts **only what `install.py` installs**, so a complete
+    install still exits 0 on a machine with no GPU, or where you installed Isaac separately.
 
 Then run one small thing end to end before trusting a batch — a few demos through `prep` and
 `segment`, and **look at the masks**.

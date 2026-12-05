@@ -23,22 +23,15 @@ another environment's and installs there with no error. `install.py --check` rep
 its first line.
 
 **A CUDA extension fails with `ld: cannot find -lcudart`.**
-The link step, not the compile step, and the toolkit is not actually missing — `find` will show
-you several `libcudart` files. `cuda-cudart-dev` ships `lib/libcudart.so` as a symlink to one
-exact patch version; if `cuda-cudart` itself is a different minor, that symlink dangles and
-nothing links. Pin them together:
-
-```bash
-conda install -p "$CONDA_PREFIX" -c nvidia -y \
-    cuda-nvcc=12.4 cuda-cudart-dev=12.4 cuda-cudart=12.4 cuda-cccl=12.4
-python install.py --rebuild
-```
-
-Current `install.py` pins all four, so this only appears with a hand-built toolkit or an older
-checkout. Confirm the symlink resolves before rebuilding:
+The toolkit is not missing. `cuda-cudart-dev` ships `lib/libcudart.so` as a symlink to one exact
+patch version, and if `cuda-cudart` is a different minor that symlink dangles. `install.py` pins
+all four together, so this only appears with a hand-built toolkit.
 
 ```bash
 readlink -e "$CONDA_PREFIX/lib/libcudart.so"   # prints nothing if it is dangling
+conda install -p "$CONDA_PREFIX" -c nvidia -y \
+    cuda-nvcc=12.4 cuda-cudart-dev=12.4 cuda-cudart=12.4 cuda-cccl=12.4
+python install.py --rebuild
 ```
 
 **A run dies on `ModuleNotFoundError` for `tyro`, `splines`, `natsort` or `h5py` — minutes in, after the sampler.**
@@ -184,30 +177,66 @@ conda install -c conda-forge "libsystemd0=257.13"      # starts, but prints a GL
 
 `install.py` does both.
 
+**`Terms not accepted. Installation cancelled.` from BEHAVIOR-1K's setup.sh.**
+It asks you to accept three licences and reads one line from the terminal, so detached or under
+`nohup` it sees end-of-file and exits in a second. Run it where you can type, or accept
+explicitly — passing these flags *is* accepting those terms, so read them first
+(`./setup.sh --help`):
+
+```bash
+./setup.sh --omnigibson --bddl --dataset --cuda-version 12.4 \
+    --accept-conda-tos --accept-nvidia-eula --accept-dataset-tos
+```
+
+**After BEHAVIOR-1K, `torch.cuda.is_available()` is False.**
+Expected — see [Install](install.md#expect-the-wrong-torch-and-fix-it). `setup.sh` installs the
+pinned torch only under `--new-env`, so an environment you made yourself ends up on whatever
+`isaacsim` resolves (measured: 2.14.1+cu130, whose wheels cannot drive CUDA 12.x).
+
+```bash
+python install.py --fix-torch
+```
+
+**`--step segment` says the weights are not in this checkout.**
+The SAM-2 and GroundingDINO weights (~2.5 GB) live under `third_party/`, so they belong to the
+**checkout**, not the environment — a second clone has a working environment and no weights.
+
+```bash
+python install.py          # fetches them; --no-checkpoints is what skips them
+```
+
+**`install.py --check` says a package comes from OUTSIDE this checkout.**
+Something installed it from another directory, usually an editable install of a separate clone,
+so the code you run is not the code in `third_party/`. Informational, and it does not fail the
+check. To use this checkout's copy:
+
+```bash
+python -m pip install -e third_party/<repo> --no-deps
+```
+
 ## Running
 
 **A run produced only the origin pose, and exited 0.**
-The sampler drew candidates and accepted none of them. That still renders the origin and writes
-one `.h5`, so it looks like a thin success rather than a failure.
+The sampler accepted none of its draws. That still renders the origin and writes one `.h5`, so
+it looks like a thin success. `status` prints the rejection histogram and what the dominant
+reason means:
 
 ```bash
 momasplat status --run <run_name>      # "0 of 80 draws accepted", and why
 ```
 
-The usual cause is two settings that contradict each other. The base yaw is drawn from
-`U(−base_yaw_perturb_deg, +base_yaw_perturb_deg)` and then refused beyond `yaw_clip_deg`, so a
-perturbation wider than the clip throws that fraction of every run away before anything else is
-checked — `base.yaml` ships 20°, and against a clip of 8° that is 60% of draws. `generate` warns
-when it sees the two disagree. Set them to the same value.
+- **`yaw_clip`** — the base yaw is drawn from ±`base_yaw_perturb_deg` and refused beyond
+  `yaw_clip_deg`, so a wider draw than the gate wastes that fraction of every run. Set them
+  equal; `generate` warns when they disagree.
+- **the object is out of arm reach** — reported first when it applies, and no envelope fixes it.
+  Rebuild the bridge: `momasplat bridge --domain <d> --variant <v> --demo <demo> --scale <u/m>`,
+  and score it with `--check` before and after.
+- **`proj_uv` / `h1_prac`** — the object projected outside the allowed window, or the head could
+  not be aimed at it within its joint limits.
 
-If the histogram blames `proj_uv` instead, the object projected outside
-`proj_reject_u_range` / `proj_reject_v_range`. If it blames `h1_prac`, the head could not be
-aimed at the object within its joint limits.
-
-!!! warning "Widening the envelope is not free"
-    A wider envelope does not lower quality, it silently yields less: candidate poses become
-    unreachable and are dropped after their IK has already run. Expect roughly one usable novel
-    viewpoint in three even when everything is right.
+Expect roughly one usable novel viewpoint in three even when everything is right, and note that
+widening the envelope yields *less*: candidates become unreachable and are dropped after their
+IK has run.
 
 **COLMAP takes the whole machine.**
 It will use every core — measured here at 57 of 64. The scene stage caps it at 16 threads; change
@@ -237,102 +266,18 @@ look like a bad object model. `momasplat scene-up` derives it and refuses rather
 **Isaac segfaults at the end of a run.**
 Benign — it happens at teardown after the last pose, and the frames are already on disk.
 
-## Still stuck?
-
-[`AGENTS_REF.md`](https://github.com/arnavbalaji/momasplat/blob/main/AGENTS_REF.md) in the
-repository is the long-form version: every failure mode, what caused it, and the measurement that
-settled it. It is written to be handed to a coding agent — if you are using one to help you
-install or run this, give it that file.
-
-Otherwise, open an issue.
-
-## `ModuleNotFoundError: No module named 'detect_outliers'` at the end of the scene stage
-
-Fixed in this release — if you see it, your `third_party/object-gsplat` is older than the
-checkout. Update the submodules:
+**`ModuleNotFoundError: No module named 'detect_outliers'` at the end of the scene stage.**
+Your `third_party/object-gsplat` is older than the checkout. The splat is already saved when
+this happens, so you do not need to retrain — update and re-run the poses step.
 
 ```bash
 git submodule update --init --recursive
+momasplat reconstruct --domain <config> --step poses
 ```
 
-That module sits beside `interpolate_frames_with_outlier_detection.py`, which the scene stage
-runs after the splat has trained and the object stage runs for pose interpolation. The splat
-itself is already saved when this happens, so you do not need to retrain: re-run the poses step.
+## Still stuck?
 
-## `install.py --check` says a package comes from OUTSIDE this checkout
-
-```
-note: this environment imports 2 vendored package(s) from OUTSIDE this checkout
-        gsplat    /somewhere/else/object-gsplat/gsplat
-```
-
-Something installed those packages from another directory — usually an editable install of a
-copy you cloned separately — so the code you run is not the code in `third_party/`. Harmless if
-you meant it. To use this checkout's copies:
-
-```bash
-python -m pip install -e third_party/object-gsplat --no-deps
-```
-
-It is informational and does not make the check fail.
-## `Terms not accepted. Installation cancelled.` from BEHAVIOR-1K's setup.sh
-
-You ran it with no terminal to answer on — detached, under `nohup`, or in CI. It asks
-
-```
-Do you accept ALL of the above terms? (y/N)
-```
-
-before installing anything, reads one line, and exits 1 on anything that is not `y`. With stdin
-at `/dev/null` that read gets end-of-file immediately, so the longest step of the install fails
-in a second and the reason is a licence prompt rather than anything technical.
-
-Either run it in a terminal you can type into, or accept the three sets of terms explicitly —
-conda's, NVIDIA's Isaac Sim EULA, and the BEHAVIOR dataset licence:
-
-```bash
-./setup.sh --omnigibson --bddl --dataset --cuda-version 12.4 \
-    --accept-conda-tos --accept-nvidia-eula --accept-dataset-tos
-```
-
-Passing those flags *is* accepting those terms, so read them first — `./setup.sh --help` lists
-them and the script prints each one in full.
-
-## After BEHAVIOR-1K, `torch.cuda.is_available()` is False
-
-Check the version first:
-
-```bash
-python -c "import torch; print(torch.__version__)"
-```
-
-If it is not `2.6.0+cu124` — a clean run of the documented commands produced `2.14.1+cu130` —
-then this is the `--new-env` gap described on the Install page: `setup.sh` installs the pinned
-torch only when it creates its own environment, and `isaacsim` asks only for `torch>=2.5.1`, so
-pip resolved the newest build, whose cu130 wheels cannot drive a CUDA 12.x installation.
-
-```bash
-python -m pip install torch==2.6.0+cu124 torchvision==0.21.0+cu124 \
-    --index-url https://download.pytorch.org/whl/cu124
-```
-
-Safe to do after Isaac is installed: `omnigibson` still imports afterwards, and `cuda` comes
-back True. `install.py` refuses to build anything against the wrong torch, so you will see this
-named rather than a compile error twenty minutes later.
-
-## `--step segment` says the weights are not in this checkout
-
-```
-[momasplat] THE SEGMENTATION WEIGHTS ARE NOT IN THIS CHECKOUT ...
-```
-
-The SAM-2 and GroundingDINO weights (~2.5 GB) live under `third_party/`, so they belong to the
-**checkout**, not to the conda environment. A second clone, or a clone you have not run
-`install.py` in, has a working environment and no weights — and the segmentation script loads
-`checkpoints/sam2.1_hiera_large.pt` by a path relative to `third_party/Grounded-SAM-2`, so it
-would otherwise fail inside its own stage log while the CLI printed only `FAILED rc=1`.
-
-```bash
-python install.py          # fetches them; --no-checkpoints is what skips them
-momasplat check            # lists these and everything else
-```
+[`AGENTS_REF.md`](https://github.com/arnavbalaji/momasplat/blob/main/AGENTS_REF.md) in the
+repository is the long-form version: every failure mode, what caused it, and the measurement
+that settled it. It is written to be handed to a coding agent — if you are using one, give it
+that file. Otherwise, open an issue.
