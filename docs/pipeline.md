@@ -98,7 +98,7 @@ Everything here has a working default; these are the overrides.
 | variable | default | what it does |
 |---|---|---|
 | `MOMASPLAT_ROOT` | the config's `root:` | where captures and runs live |
-| `MOMASPLAT_ENV` | `momasplat_gen` | the conda environment every stage runs in |
+| `MOMASPLAT_ENV` | the active conda env | the environment every stage runs in; falls back to `momasplat_gen` |
 | `MOMASPLAT_CONDA` | searched for | the conda binary, if it is somewhere unusual |
 | `MOMASPLAT_NUM_THREADS` | 8 | thread cap for CPU stages; `-1` lifts it |
 | `COLMAP_NUM_THREADS` | 16 | COLMAP's own cap. Wall-clock only, never the result |
@@ -106,6 +106,8 @@ Everything here has a working default; these are the overrides.
 | `MOMASPLAT_WANDB` | unset | log to wandb; off by default so no account is needed |
 | `MOMASPLAT_STRICT_GAUGE` | unset | make the stale-gauge warning refuse instead of warn |
 | `MOMASPLAT_OBS_MAX` | 35 | `object-poses`: drop rotations facing a bearing no camera saw |
+| `MOMASPLAT_VERT_CUT` | −12 | `verify`: the signed vertical that calls a pose "gripper above" |
+| `MOMASPLAT_UPRIGHT_PRIOR` | 1 | `object-poses`: `0` drops the upright prior (paper-faithful §6.3) |
 | `MOMASPLAT_TRACEBACK` | unset | show the full traceback instead of a one-paragraph message |
 
 ## What each stage produces

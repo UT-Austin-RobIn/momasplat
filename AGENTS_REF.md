@@ -1495,6 +1495,16 @@ when you touch one walkthrough, grep the others:
     python tools/check_docs_commands.py        a command the docs show and the CLI rejects
     python tools/check_docs_paths.py           a repository path the docs name and we do not have
 
+And one that does not need a tool -- every environment variable the code reads should be in
+`docs/pipeline.md`'s table, because an undocumented knob that changes results is invisible:
+
+    grep -rhoE "environ\.get\(\s*[\"']MOMASPLAT_[A-Z_]+" momasplat/ tools/ \
+      | grep -oE "MOMASPLAT_[A-Z_]+" | sort -u \
+      | while read v; do grep -q "\`$v\`" docs/pipeline.md || echo "UNDOCUMENTED: $v"; done
+
+It found `MOMASPLAT_UPRIGHT_PRIOR` on 2026-12-05 -- the switch that turns off the upright prior,
+i.e. one of the deviations a reader might want to A/B.
+
 ★ **THE LAST TWO WERE ADDED 2026-12-04 AND EACH FOUND SOMETHING THE OTHER THREE COULD NOT.**
   `check_missing_deps` exists because three dependencies shipped missing in three days (h5py,
   natsort, tyro) -- every one a direct module-level import the development environment had
