@@ -1,3 +1,12 @@
+# ============================================================================================
+# DEVIATION ARM: `iou_threshold: 0.8`, the PAPER value (SS6.2.2). Built by
+# configs/recon_scratch_real_iou08.yaml. The shipped default is 0.5; see notes/deviations.md
+# for the measurement that explains why.
+#
+# The header below was copied verbatim from configs/real_scratch.yaml and describes THAT file,
+# not this one. Everything it says about the from-scratch tree is still true; the only
+# difference here is that the three object paths point at the 0.8 artefacts.
+# ============================================================================================
 # REAL, against the artefacts a FROM-SCRATCH `reconstruct` run builds -- nothing hand-made.
 #
 #   bin/momasplat reconstruct --domain scratch_real --step all --assume-verified

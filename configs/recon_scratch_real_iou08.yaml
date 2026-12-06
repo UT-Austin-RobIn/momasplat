@@ -1,3 +1,8 @@
+# ============================================================================================
+# DEVIATION ARM of configs/recon_scratch_real.yaml: ONE key changed, `iou_threshold` 0.5 -> 0.8
+# (the PAPER value, SS6.2.2). Everything else is identical, which is what makes the comparison
+# in notes/deviations.md a controlled one. Generate from it with configs/real_scratch_iou08.yaml.
+# ============================================================================================
 # From-scratch validation run: a clean 4-demo subset (2 nav + 2 man), nothing pre-built.
 domain: real
 root: /data-local/arnavb21
