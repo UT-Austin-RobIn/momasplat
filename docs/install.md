@@ -65,26 +65,22 @@ Tiago robot assets, which generation renders. Add `--accept-conda-tos --accept-n
 ### Expect the wrong torch, and fix it
 
 `setup.sh` exits 0 and leaves **the wrong torch behind** — not sometimes, every time you follow
-the order above. The pinned `torch==2.6.0+cu124` lives inside `if [ "$NEW_ENV" = true ]` in
-`setup.sh`, so it is installed **only** when you let that script create its own `behavior`
-environment. You created the environment yourself, so that step is skipped, and `isaacsim` —
-which asks for nothing more specific than `torch>=2.5.1` — pulls the newest torch there is.
-
-Measured on a clean run of exactly these commands: **torch 2.14.1+cu130, with
+the order above. Its pinned `torch==2.6.0+cu124` sits inside `if [ "$NEW_ENV" = true ]`, so you
+get it only by letting that script create its own environment. You made yours, so that step is
+skipped and `isaacsim` — which asks for nothing more specific than `torch>=2.5.1` — pulls the
+newest torch there is. Measured on a clean run of exactly these commands: **2.14.1+cu130, with
 `torch.cuda.is_available()` False**, because cu130 wheels cannot drive a CUDA 12.x installation.
 
 ```bash
-python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
-# if this is not 2.6.0+cu124 True:
-python install.py --fix-torch        # installs the pin, then carries on with the install
+python -c "import omnigibson, torch; print(torch.__version__, torch.cuda.is_available())"
+# expect 2.6.0+cu124 True. If not:
+python install.py --fix-torch        # installs the pin, then carries on
 ```
 
-`install.py` refuses to build anything on a torch it was not pinned against, and names that
-flag when it does. Correcting torch *after* Isaac is installed is safe — verified: `omnigibson`
-still imports and `torch.cuda.is_available()` comes back True.
-
-Doing it by hand works just as well, and either order is fine — `isaacsim` is satisfied by
-2.6.0, so installing the pin *before* `setup.sh` means pip leaves it alone:
+Fixing it *after* Isaac is installed is safe — verified: `omnigibson` still imports and CUDA
+comes back True. `install.py` refuses to build anything on a torch it was not pinned against,
+and names that flag when it does. By hand works just as well, in either order — `isaacsim`
+accepts 2.6.0, so installing the pin *before* `setup.sh` means pip leaves it alone:
 
 ```bash
 python -m pip install torch==2.6.0+cu124 torchvision==0.21.0+cu124 \
@@ -92,15 +88,8 @@ python -m pip install torch==2.6.0+cu124 torchvision==0.21.0+cu124 \
 ```
 
 !!! note "Using BEHAVIOR-1K's own environment instead"
-    `./setup.sh --new-env ...` creates one called `behavior`. That works too — set
-    `MOMASPLAT_ENV=behavior` and everything here uses it.
-
-Check it before going on:
-
-```bash
-python -c "import omnigibson, torch; print(torch.__version__, torch.cuda.is_available())"
-# expect: 2.6.0+cu124 True
-```
+    `./setup.sh --new-env ...` creates one called `behavior`. Set `MOMASPLAT_ENV=behavior` and
+    everything here uses it.
 
 ## 3. Install MoMaSplat
 
@@ -169,28 +158,25 @@ eleven YAML files:
 export MOMASPLAT_ROOT=/path/to/your/data
 ```
 
-`bin/momasplat` runs every command inside the environment for you. It finds conda in the usual
-places; if yours is somewhere else, either `conda activate momasplat_gen` first or set
-`MOMASPLAT_CONDA=/path/to/bin/conda`.
-
 Leave it unset and the config's own `root:` is used. Point it at a directory that does not exist
 and every command stops immediately and says so.
 
+`bin/momasplat` runs each command inside the environment for you, finding conda in the usual
+places. If yours is elsewhere, either `conda activate momasplat_gen` first or set
+`MOMASPLAT_CONDA=/path/to/bin/conda`.
+
 ## The second environment: policy learning
 
-Training a policy on the generated demonstrations is a separate environment, and that is
-deliberate: the training repository pins `torch==2.7.0` while generation is held at
-`2.6.0+cu124` by Isaac Sim.
+Training a policy on the generated demonstrations needs a second environment, and that is
+unavoidable rather than untidy: the training repository pins `torch==2.7.0` while generation is
+held at `2.6.0+cu124` by Isaac Sim. `--il` therefore installs without the generation constraint
+file.
 
 ```bash
 conda env create -f env/environment-il.yml      # creates momasplat_il
 conda activate momasplat_il
 python install.py --il
 ```
-
-!!! note "Why two environments"
-    The training repository pins `torch==2.7.0`; generation is held at `2.6.0+cu124` by Isaac
-    Sim. `--il` therefore installs without the generation constraint file.
 
 See [Policy learning](policy-learning.md).
 
