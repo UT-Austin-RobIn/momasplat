@@ -296,6 +296,33 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
     op = torch.sigmoid(sp["opacities"]).numpy().ravel()
     core = mu[op > 0.5]
 
+    # Drop far outliers before anything measures this cloud. Every extent taken from `core`
+    # -- the height scale_for() solves, the long axis, the projected silhouette -- is inflated
+    # by a handful of high-opacity Gaussians a long way from the object, and the 1-99 percentile
+    # spread scale_for() uses cannot see past them when they are ~1% of the model.
+    #
+    # MEASURED on the real tree's paper-faithful object model (`iou_threshold: 0.8`): 1.1% of
+    # its core reaches radius 400 where the object itself spans ~1.3, so the bottle read as
+    # 6.22 units tall instead of 2.36, the solved scale came out 3.9x too small, and the
+    # placement scored IoU 0.005 with every candidate rotation inside 0.003 of every other --
+    # the signature of a model that cannot match the mask at any orientation.
+    #
+    # The cut is calibrated to be a NO-OP on the models that already place well rather than
+    # argued for on the broken one: it drops EXACTLY ZERO Gaussians from the shipped real
+    # (IoU 0.5) and sim_scratch_v2 object models, whose cores reach 2.3x and 3.8x their own
+    # median radius, and 1.1% from the IoU 0.8 model, taking its height to 2.363 against the
+    # working arm's 2.309 -- two reconstructions agreeing on the object's size, which is the
+    # corroboration that 2.3 is right and 6.2 was the artefact.
+    _K = float(os.environ.get("MOMASPLAT_CORE_RADIUS_K", "4.0"))
+    _r = np.linalg.norm(core - np.median(core, axis=0), axis=1)
+    _keep = _r < _K * float(np.median(_r))
+    if not _keep.all():
+        print(f"[momasplat] {demo}: dropped {int((~_keep).sum())} of {len(core)} core gaussians "
+              f"({100.0 * float((~_keep).mean()):.2f}%) lying beyond {_K:g}x the core's median "
+              f"radius (max {float(_r.max()):.1f} vs median {float(np.median(_r)):.3f}) -- they "
+              f"inflate the object's measured height and with it every scale derived from it")
+        core = core[_keep]
+
     # Solve the scale per candidate rotation, not once on the unrotated model. The model's
     # extent along the scene vertical equals the object's height only if its long axis is
     # already vertical; the upright prior below then rotates the long axis onto the vertical,
