@@ -41,7 +41,38 @@ manipulation demos into one model (`configs/recon_scratch_sim*.yaml`).
 
 ## §6.2 — Object reconstruction
 
-**Frame selection uses IoU 0.5; §6.2.2 says 0.8.**
+**Frame selection uses IoU 0.5; §6.2.2 says 0.8.** Measured on the real 4-demo tree, one
+variable changed (`configs/recon_scratch_real_iou08.yaml`, `center_crop` true in both):
+
+| real, demo_59 | submitted | BA-registered | view angle (median) | track length | gauge IoU | render IoU | centroid |
+|---|---|---|---|---|---|---|---|
+| `iou_threshold: 0.5` (shipped) | 55 | 43 (78%) | 2.7° | 26 | **0.899** | **0.858** | **23 px** |
+| `iou_threshold: 0.8` (paper) | 69 | **69 (100%)** | **16.5°** | **49** | 0.729 | 0.719 | 127 px |
+
+⇒ **The paper value gives the better RECONSTRUCTION and the worse PLACEMENT.** It registers
+every frame it submits, at six times the angular baseline and twice the track length — the
+shipped arm is the one whose 43 cameras sit within 2.7° of each other, which is why its object
+model comes out a near-flat billboard. And it still places worse, by 0.14 render IoU and 100 px
+of centroid offset. So the deviation stays, on placement alone.
+
+> ★ **AND THE REASON TO DISTRUST THAT COMPARISON SLIGHTLY, STATED BECAUSE IT IS NOT TESTED
+> HERE:** the number deciding it is silhouette IoU against the recorded mask, and a flat model
+> matches its own silhouette very well when rendered from near the direction it was built from.
+> The 0.5 arm is flat (2.7° of baseline) and is always viewed from near that direction, so part
+> of its 0.858 may be a reward for flatness rather than fidelity. Settling it needs a frame from
+> a genuinely different bearing, which this capture does not contain.
+>
+> ★ **THIS ENTRY SAID "breaks the placement outright (0.005)" UNTIL 2026-12-05, AND THAT WAS A
+> BUG IN OUR CODE, NOT A PROPERTY OF THE PAPER VALUE.** 1.11% of that object model's core
+> gaussians reach radius 400 where the bottle spans ~1.3, and `_support_plane_placement` solved
+> the model's height from a 1-99 percentile spread that cannot see past them: the bottle
+> measured 6.22 units instead of 2.36 and the scale came out 3.9x too small. The tell was that
+> **all 13 candidate rotations scored within 0.003 of each other** — a model that cannot match
+> the mask at any orientation is not a rotation problem. Fixed by trimming the core at 4x its
+> own median radius, which drops 0 gaussians from all 12 other object models on disk.
+> ⇒ **A DEVIATION THAT LOOKS CATASTROPHIC IS WORTH RE-MEASURING BEFORE IT IS BELIEVED.** This
+> page carried "the paper configuration breaks the pipeline" for two days on the strength of a
+> number our own placement code produced wrongly.
 
 **`center_crop` is not in the paper at all.** It was added in an upstream commit ("added the
 option of center cropping"). Whether it is *necessary* depends entirely on the staging, and this
@@ -96,8 +127,9 @@ bundle adjustment to register the frames it is given.
 
 Cite the measurement that matches *your* staging. The paper-faithful configuration is
 `center_crop: false`, `iou_threshold: 0.8`, `use_ba: true` — and **both** of the first two
-halves are now measured to fail here: `iou_threshold: 0.8` breaks the placement outright
-(0.005) and `center_crop: false` breaks it on sim (0.324 against 0.838).
+halves cost placement quality here, but only one of them severely: `iou_threshold: 0.8`
+places at 0.719 render IoU against the shipped 0.858, and `center_crop: false` breaks it on sim
+(0.324 against 0.838).
 
 **14 registered frames per demo is normal.** The project's own reference working run registered
 14 of 24 submitted frames for *one* demo. §6.3's Umeyama fit needs only ≥3 cameras. Do not pool
