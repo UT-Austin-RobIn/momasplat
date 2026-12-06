@@ -107,6 +107,7 @@ Everything here has a working default; these are the overrides.
 | `MOMASPLAT_WANDB` | unset | log to wandb; off by default so no account is needed |
 | `MOMASPLAT_STRICT_GAUGE` | unset | make the stale-gauge warning refuse instead of warn |
 | `MOMASPLAT_OBS_MAX` | 35 | `object-poses`: drop rotations facing a bearing no camera saw |
+| `MOMASPLAT_CORE_RADIUS_K` | 4 | `object-poses`: drop core gaussians beyond this many median radii |
 | `MOMASPLAT_VERT_CUT` | −12 | `verify`: the signed vertical that calls a pose "gripper above" |
 | `MOMASPLAT_UPRIGHT_PRIOR` | 1 | `object-poses`: `0` drops the upright prior (paper-faithful §6.3) |
 | `MOMASPLAT_TRACEBACK` | unset | show the full traceback instead of a one-paragraph message |

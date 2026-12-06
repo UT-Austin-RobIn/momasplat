@@ -1505,6 +1505,11 @@ And one that does not need a tool -- every environment variable the code reads s
 It found `MOMASPLAT_UPRIGHT_PRIOR` on 2026-12-05 -- the switch that turns off the upright prior,
 i.e. one of the deviations a reader might want to A/B.
 
+Re-run 2026-12-05 after adding the core radial trim: the only remaining gaps are
+`MOMASPLAT_ASSUME_VERIFIED` and `MOMASPLAT_TRIM_JSON`, and both are correctly absent -- our own
+code only ever *writes* them, to pass a value down to a subprocess, and nothing reads them as a
+user override. Do not add them to the table; a knob a reader cannot usefully set is noise.
+
 ★ **THE LAST TWO WERE ADDED 2026-12-04 AND EACH FOUND SOMETHING THE OTHER THREE COULD NOT.**
   `check_missing_deps` exists because three dependencies shipped missing in three days (h5py,
   natsort, tyro) -- every one a direct module-level import the development environment had
