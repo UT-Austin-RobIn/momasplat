@@ -48,6 +48,11 @@ markdown_extensions:
   - attr_list
   - md_in_html
 
+# Make `mkdocs build --strict` fail on a link to an anchor that does not exist.
+# Without this, --strict checks only whole pages, so a mistyped #fragment passes.
+validation:
+  anchors: warn
+
 nav:
   - Home: index.md
   - Install: install.md

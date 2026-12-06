@@ -11,171 +11,7 @@ somewhere unrelated, so the symptom you see is often not where the problem is.
 
 ## Installing
 
-**`No module named pip`, or packages land in the wrong environment.**
-`conda create -n <env> python=3.10 -c conda-forge` installs python and nothing else. Add them:
-
-```bash
-conda install -n momasplat_gen -c conda-forge pip setuptools -y
-```
-
-BEHAVIOR-1K's setup script calls a bare `pip`, so without one in the environment it uses
-another environment's and installs there with no error. `install.py --check` reports this as
-its first line.
-
-**A CUDA extension fails with `ld: cannot find -lcudart`.**
-The toolkit is not missing. `cuda-cudart-dev` ships `lib/libcudart.so` as a symlink to one exact
-patch version, and if `cuda-cudart` is a different minor that symlink dangles. `install.py` pins
-all four together, so this only appears with a hand-built toolkit.
-
-```bash
-readlink -e "$CONDA_PREFIX/lib/libcudart.so"   # prints nothing if it is dangling
-conda install -p "$CONDA_PREFIX" -c nvidia -y \
-    cuda-nvcc=12.4 cuda-cudart-dev=12.4 cuda-cudart=12.4 cuda-cccl=12.4
-python install.py --rebuild
-```
-
-**A run dies on `ModuleNotFoundError` for `tyro`, `splines`, `natsort` or `h5py` — minutes in, after the sampler.**
-Those are direct imports that an older `install.py` did not install, because the environment
-this was developed in had acquired them transitively. `splines` is the instructive one: nothing
-in this repository imports it, `nerfview` does, and nerfview's own packaging does not declare
-it — so pip reports success and the gap only appears at runtime.
-
-```bash
-momasplat check                                  # `object splat loader` catches this class now
-python tools/check_missing_deps.py               # walks every import the pipeline runs
-```
-
-`check_missing_deps.py` follows imports transitively from each entry point and then **executes**
-the one that is loaded dynamically, which is the only test that bad third-party metadata cannot
-fool. If it names something, add it to the core dependency line in `tools/_install_impl.py`.
-
-**A pip step fails with `OSError: CUDA_HOME environment variable is not set`.**
-Four of them are CUDA extensions and need a toolkit, not just a driver. `install.py` installs
-one if there is none, so this means it was skipped or `CUDA_HOME` points somewhere without a
-`bin/nvcc`:
-
-```bash
-conda install -p "$CONDA_PREFIX" -c nvidia cuda-nvcc=12.4 cuda-cudart-dev=12.4 -y
-```
-
-12.4 to match the `torch==2.6.0+cu124` pin. `install.py --check` reports it as
-*CUDA toolkit (nvcc)*.
-
-**A pip step fails with `The detected CUDA version (12.4) mismatches the version that was used
-to compile PyTorch (13.0)`.**
-The 13.0 is not your environment's torch. Four of these packages ask for an unpinned `torch` at
-*build* time, and pip's constraint file does not reach inside the throwaway environment it builds
-them in — so pip downloads whatever PyPI calls newest and compiles against that. They have to be
-built against the torch that is already installed, which is the whole point of a torch extension:
-
-```bash
-pip install --no-build-isolation --no-deps -e third_party/fused-ssim
-```
-
-`install.py` does this for all of them. Check your own torch with
-`python -c "import torch; print(torch.__version__, torch.version.cuda)"` before believing the
-version in the error.
-
-**A pip step fails with `fatal error: nv/target: No such file or directory`.**
-That header is probably installed — just not where nvcc looks. Conda's CUDA packages put headers
-under `targets/<arch>/include`, and only some versions also expose them in `include/`:
-
-```bash
-find "$CONDA_PREFIX" -path "*nv/target"                       # is it there at all?
-export CPATH="$CONDA_PREFIX/targets/x86_64-linux/include:$CPATH"
-conda install -p "$CONDA_PREFIX" -c nvidia cuda-cccl=12.4 -y  # or pin it to match
-```
-
-The cause is a toolkit pinned only in part — `cuda-nvcc` and `cuda-cudart-dev` at 12.4 with
-`cuda-cccl` left to resolve to 12.9. `install.py` pins all three and sets `CPATH`.
-
-**A CUDA build fails with `IndexError: list index out of range`, deep inside torch.**
-No GPU is visible, so torch cannot tell which architectures to build for — it enumerates visible
-devices and then indexes an empty list. A login node, a build host, or a container started
-without `--gpus` all look like this. Name the architectures yourself:
-
-```bash
-export TORCH_CUDA_ARCH_LIST="7.5;8.0;8.6;8.9+PTX"
-```
-
-`install.py` sets that default when it finds no device, and leaves it alone when there is one
-(auto-detection then builds for your card only, which is much faster).
-
-**A pip step fails with `fatal error: cusparse.h` (or `cublas.h`, `cusolverDn.h`).**
-Installed, but not on the include path — torch ships these headers inside its own `nvidia-*`
-wheels, under `site-packages/nvidia/<lib>/include`, which no compiler searches. `install.py` adds
-them to `CPATH`. To do it by hand:
-
-```bash
-export CPATH="$(python -c 'import sysconfig,os;p=os.path.join(sysconfig.get_paths()["purelib"],"nvidia");print(":".join(sorted(os.path.join(p,n,"include") for n in os.listdir(p))))'):$CPATH"
-```
-
-Prefer those over conda's `libcusparse-dev`: they are the headers your torch was built against.
-
-**A pinned version is installed and the wrong one still imports.**
-In a conda environment, a pip pin on a package conda owns writes metadata beside conda's files
-without replacing them — and pip reports success. Check the version that actually imports, not
-the one pip claims:
-
-```bash
-python -c "import numpy; print(numpy.__version__)"     # not `pip show numpy`
-conda install -p "$CONDA_PREFIX" "numpy<2"             # conda owns it, so conda must pin it
-```
-
-`numpy<2` matters here: numpy 2 breaks the pure-Python pycolmap that object splat training
-imports. `install.py` pins it with both tools.
-
-**`momasplat: cannot find conda`.**
-Activate the environment and run it again — that path needs no conda at all:
-
-```bash
-conda activate momasplat_gen
-bin/momasplat demos --domain sim
-```
-
-Otherwise point the wrapper at the binary: `export MOMASPLAT_CONDA=/path/to/bin/conda`. A bare
-`conda` on your PATH is often a shell *function*, which a script cannot see.
-
-**A stage dies on `No module named ...` or `No vendored gsplat checkout found`.**
-`third_party/` is not populated. A plain `git clone` does not fetch submodules:
-
-```bash
-git submodule update --init --recursive
-```
-
-`python install.py --check` reports this as one line rather than as a missing package.
-
-**The scene stage says `Missing sparse/cameras.bin`.**
-Read `scene_colmap/sparse.log` first — the real error is usually that the COLMAP binary could not
-start, which it reports only there. It needs `libfaiss` and `libopenimageio`, and neither is
-pulled in automatically. `python install.py` installs all three together.
-
-**`ImportError: cannot import name 'SceneManager'` from pycolmap.**
-Two different packages are both called `pycolmap` and this pipeline needs both: the compiled
-bindings, and a pure-Python one that reports its version as `0.0.1`. The `0.0.1` package is not a
-stub — "fixing" it to 3.10.0 is what broke generation here. `install.py` installs the official
-one and vendors the other beside it.
-
-**GroundingDINO fails to build, blaming the torch constraint.**
-Its `setup.py` shells out to `pip install torch`, which under build isolation is a fresh resolve
-the constraint correctly blocks. It needs `--no-build-isolation`; `install.py` does this.
-
-**The object stage dies on `GLIBC_2.34 not found`.**
-`open3d` does not import on an older system. Nothing in reconstruction needs it, so this is
-survivable — but the import guard has to catch `Exception`, not `ImportError`, because a failing
-`dlopen` raises `OSError`.
-
-**`merged.mp4` is missing, hours after prep "succeeded".**
-A missing or broken ffmpeg makes prep print an error and still exit 0, and the scene stage then
-requires the file that was never written. Two different cases:
-
-```bash
-ffmpeg -version                                        # absent?
-conda install -c conda-forge ffmpeg
-conda install -c conda-forge "libsystemd0=257.13"      # starts, but prints a GLIBC error
-```
-
-`install.py` does both.
+In roughly the order you would meet them.
 
 **`Terms not accepted. Installation cancelled.` from BEHAVIOR-1K's setup.sh.**
 It asks you to accept three licences and reads one line from the terminal, so detached or under
@@ -197,13 +33,58 @@ pinned torch only under `--new-env`, so an environment you made yourself ends up
 python install.py --fix-torch
 ```
 
+**`No module named pip`, or packages land in the wrong environment.**
+`conda create -n <env> python=3.10 -c conda-forge` installs python and nothing else, and
+BEHAVIOR-1K's setup script calls a bare `pip` — which then uses another environment's and
+installs there with no error.
+
+```bash
+conda install -n momasplat_gen -c conda-forge pip setuptools -y
+```
+
+**A stage dies on `No module named ...` or `No vendored gsplat checkout found`.**
+`third_party/` is not populated. A plain `git clone` does not fetch submodules, and `--check`
+reports this as one line rather than as a missing package:
+
+```bash
+git submodule update --init --recursive
+```
+
 **`--step segment` says the weights are not in this checkout.**
 The SAM-2 and GroundingDINO weights (~2.5 GB) live under `third_party/`, so they belong to the
 **checkout**, not the environment — a second clone has a working environment and no weights.
+`python install.py` fetches them; `--no-checkpoints` is what skips them.
+
+**A run dies on `ModuleNotFoundError` for `tyro`, `splines`, `natsort` or `h5py` — minutes in, after the sampler.**
+Direct imports an older `install.py` did not install, because the environment this was developed
+in had acquired them transitively. `splines` is the instructive one: nothing in this repository
+imports it, `nerfview` does, and nerfview's own packaging does not declare it — so pip reports
+success and the gap only appears at runtime.
 
 ```bash
-python install.py          # fetches them; --no-checkpoints is what skips them
+momasplat check                     # `object splat loader` catches this class now
+python tools/check_missing_deps.py  # walks every import the pipeline runs, and executes
+                                    # the one loaded dynamically
 ```
+
+If it names something, add it to the core dependency line in `tools/_install_impl.py`.
+
+**A pinned version is installed and the wrong one still imports.**
+In a conda environment, a pip pin on a package conda owns writes metadata beside conda's files
+without replacing them — and pip reports success. Check the version that actually imports:
+
+```bash
+python -c "import numpy; print(numpy.__version__)"     # not `pip show numpy`
+conda install -p "$CONDA_PREFIX" "numpy<2"             # conda owns it, so conda must pin it
+```
+
+`numpy<2` matters here: numpy 2 breaks the pure-Python pycolmap that object splat training
+imports.
+
+**`momasplat: cannot find conda`.**
+Activate the environment and run it again — that path needs no conda at all. Otherwise point the
+wrapper at the binary with `MOMASPLAT_CONDA=/path/to/bin/conda`; a bare `conda` on your PATH is
+often a shell *function*, which a script cannot see.
 
 **`install.py --check` says a package comes from OUTSIDE this checkout.**
 Something installed it from another directory, usually an editable install of a separate clone,
@@ -213,6 +94,104 @@ check. To use this checkout's copy:
 ```bash
 python -m pip install -e third_party/<repo> --no-deps
 ```
+
+**The scene stage says `Missing sparse/cameras.bin`.**
+Read `scene_colmap/sparse.log` first — the real error is usually that the COLMAP binary could not
+start, which it reports only there. It needs `libfaiss` and `libopenimageio`, and neither is
+pulled in automatically.
+
+**`merged.mp4` is missing, hours after prep "succeeded".**
+A missing or broken ffmpeg makes prep print an error and still exit 0, and the scene stage then
+requires the file that was never written. Two different cases:
+
+```bash
+ffmpeg -version                                        # absent?
+conda install -c conda-forge ffmpeg
+conda install -c conda-forge "libsystemd0=257.13"      # starts, but prints a GLIBC error
+```
+
+**`ImportError: cannot import name 'SceneManager'` from pycolmap.**
+Two different packages are both called `pycolmap` and this pipeline needs both: the compiled
+bindings, and a pure-Python one that reports its version as `0.0.1`. That `0.0.1` is not a stub —
+"fixing" it to 3.10.0 is what broke generation here.
+
+**The object stage dies on `GLIBC_2.34 not found`.**
+`open3d` does not import on an older system. Nothing in reconstruction needs it, so this is
+survivable — but the import guard has to catch `Exception`, not `ImportError`, because a failing
+`dlopen` raises `OSError`.
+
+### CUDA extension builds
+
+Four packages compile against CUDA — `fused-ssim`, the WildGaussians rasteriser, `simple_knn` and
+curobo. **`install.py` handles every failure below**, so you see them when you build the toolkit
+by hand, change torch, or build somewhere without a GPU. After fixing any of them,
+`python install.py --rebuild`.
+
+**`ld: cannot find -lcudart`.**
+The toolkit is not missing. `cuda-cudart-dev` ships `lib/libcudart.so` as a symlink to one exact
+patch version, and if `cuda-cudart` is a different minor that symlink dangles. Pin all four to
+the same minor:
+
+```bash
+readlink -e "$CONDA_PREFIX/lib/libcudart.so"   # prints nothing if it is dangling
+conda install -p "$CONDA_PREFIX" -c nvidia -y \
+    cuda-nvcc=12.4 cuda-cudart-dev=12.4 cuda-cudart=12.4 cuda-cccl=12.4
+```
+
+**`OSError: CUDA_HOME environment variable is not set`.**
+These need a toolkit, not just a driver, so this means `CUDA_HOME` points somewhere without a
+`bin/nvcc`. 12.4 to match the `torch==2.6.0+cu124` pin; `--check` reports it as
+*CUDA toolkit (nvcc)*.
+
+```bash
+conda install -p "$CONDA_PREFIX" -c nvidia cuda-nvcc=12.4 cuda-cudart-dev=12.4 -y
+```
+
+**`The detected CUDA version (12.4) mismatches the version that was used to compile PyTorch (13.0)`.**
+The 13.0 is not your environment's torch. These packages ask for an unpinned `torch` at *build*
+time, and pip's constraint file does not reach inside the throwaway environment it builds them in
+— so pip downloads whatever PyPI calls newest and compiles against that. They have to be built
+against the torch already installed, which is the whole point of a torch extension:
+
+```bash
+pip install --no-build-isolation --no-deps -e third_party/fused-ssim
+```
+
+**`fatal error: nv/target: No such file or directory`.**
+Probably installed, just not where nvcc looks: conda's CUDA packages put headers under
+`targets/<arch>/include` and only some versions also expose them in `include/`. The cause is a
+toolkit pinned only in part — `cuda-nvcc` at 12.4 with `cuda-cccl` left to resolve to 12.9.
+
+```bash
+find "$CONDA_PREFIX" -path "*nv/target"                       # is it there at all?
+export CPATH="$CONDA_PREFIX/targets/x86_64-linux/include:$CPATH"
+conda install -p "$CONDA_PREFIX" -c nvidia cuda-cccl=12.4 -y
+```
+
+**`fatal error: cusparse.h` (or `cublas.h`, `cusolverDn.h`).**
+Installed, but not on the include path — torch ships these headers inside its own `nvidia-*`
+wheels, under `site-packages/nvidia/<lib>/include`, which no compiler searches. Prefer them over
+conda's `libcusparse-dev`: they are the headers your torch was built against.
+
+```bash
+export CPATH="$(python -c 'import sysconfig,os;p=os.path.join(sysconfig.get_paths()["purelib"],"nvidia");print(":".join(sorted(os.path.join(p,n,"include") for n in os.listdir(p))))'):$CPATH"
+```
+
+**`IndexError: list index out of range`, deep inside torch.**
+No GPU is visible, so torch cannot tell which architectures to build for — it enumerates visible
+devices and then indexes an empty list. A login node, a build host, or a container started
+without `--gpus` all look like this. Name the architectures yourself:
+
+```bash
+export TORCH_CUDA_ARCH_LIST="7.5;8.0;8.6;8.9+PTX"
+```
+
+Leave it unset when there *is* a GPU: auto-detection then builds for your card only, which is
+much faster.
+
+**GroundingDINO fails to build, blaming the torch constraint.**
+Its `setup.py` shells out to `pip install torch`, which under build isolation is a fresh resolve
+the constraint correctly blocks. It needs `--no-build-isolation`.
 
 ## Running
 

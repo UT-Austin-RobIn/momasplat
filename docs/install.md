@@ -130,7 +130,7 @@ A few things worth knowing:
 !!! warning "Installing the toolkit by hand? Pin all four to the same minor"
     `cuda-cudart` is the one that is easy to leave off, and leaving it off makes every CUDA
     extension fail at the link step with `ld: cannot find -lcudart` —
-    [why](troubleshooting.md#installing).
+    [why](troubleshooting.md#cuda-extension-builds).
 
 !!! note "Installing where there is no GPU"
     It works. `install.py` sets `TORCH_CUDA_ARCH_LIST="7.5;8.0;8.6;8.9+PTX"` when it finds no
