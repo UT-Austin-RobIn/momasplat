@@ -279,6 +279,66 @@ very thing it is meant to show.
 
 ---
 
+## A 1% HALO OF FAR GAUSSIANS DESTROYED A PLACEMENT, AND THE TELL WAS THAT EVERY ROTATION TIED
+
+Found 2026-12-05 while asking why the paper-faithful `iou_threshold: 0.8` arm of the real tree
+scored placement IoU **0.005**. It is not the paper value failing; it was our own code.
+
+`_support_plane_placement` solves the model's height as the **1st-to-99th percentile spread** of
+the core along the scene vertical. That is robust to a dense halo and useless against a sparse
+one: the IoU 0.8 object model has **1.11% of its core gaussians beyond radius 4.9, reaching
+400**, where the bottle itself spans ~1.3. The height read **6.22 units instead of 2.36**, the
+solved scale came out **3.9x too small** (0.3619 where ~1.44 was implied), and the model was
+placed four times too small.
+
+### WHAT POINTED AT IT, AND IT IS THE REUSABLE PART
+    "model long axis 15.76 deg off the scene vertical; chose upright, yaw 0 deg from
+     upright, yaw 0 deg 0.005, as reconstructed 0.004, upright, yaw 30 deg 0.003 ..."
+**ALL 13 CANDIDATE ROTATIONS SCORED WITHIN 0.003 OF EACH OTHER.** A rotation failure has a
+winner; a model that cannot match the mask at ANY orientation is wrong in SIZE or POSITION, not
+in rotation. ⇒ **WHEN EVERY CANDIDATE IN A SEARCH TIES AT A BAD VALUE, THE DEFECT IS IN A
+QUANTITY THE SEARCH DOES NOT VARY.**
+
+### FOUR HYPOTHESES KILLED FIRST, SO NOBODY RE-RUNS THEM
+  1. "the npz and the checkpoint came from different runs" (this file's own standing trap -- the
+     mtimes ARE 5h40m apart). DEAD: the 17:36 run that wrote BOTH reported 0.005 itself.
+  2. "the 6.3 bridge or the support plane is bad on that arm." DEAD: 30/31 RANSAC inliers,
+     102/461 plane inliers rms 0.0264, 25 triangulation rays at residual 0.0053, `scene_up`
+     3.6 deg from the image. Every upstream stage is as good as the working arm's.
+  3. "the aligned object is the wrong size" -- the scale-free check that exists for this. DEAD,
+     and it PASSED: aligned object **6.335%** of the scene against the working arm's 6.284%.
+  4. "the splat does not reproduce its own initialisation." DEAD: splat/BA core extent
+     **1.013x**, and its core sits at the same place and size as the working arm's (2.237 vs
+     2.143 in the same gauge).
+  ★ MY OWN FIRST MEASUREMENT HID THE CAUSE: I measured the core extent with a **90th-percentile
+    radius trim**, which is this project's habit everywhere else, and got 2.262 -- normal. The
+    placement uses NO trim. ⇒ **MEASURE A QUANTITY THE WAY ITS CONSUMER MEASURES IT**, or you
+    will clear the very thing that is broken. Same class as item 21.
+
+### THE FIX, AND THE CALIBRATION THAT MAKES IT SAFE
+Trim the core at **4x its own median radius**, once, at selection, so the height solve, the long
+axis and the silhouette scoring all see one cloud. `MOMASPLAT_CORE_RADIUS_K` tunes it.
+Calibrated on **all 11 shipped generation configs**, on the exact checkpoints they name:
+    10 of 11 (sim.yaml and real.yaml among them)   r max/median **1.9x - 3.8x**   drops 0
+    real_scratch_iou08.yaml                        r max/median **649.6x**        drops 1.11%
+A **170x gap**, firing on exactly the one model that is broken. Controls, re-run end to end:
+    real_scratch   gauge 0.899 -> **0.899**, render 0.858 / 23.1 px unchanged, trim line ABSENT
+    iou08 arm      gauge 0.005 -> **0.729**, render 0.004 -> **0.719**, centroid 8282 -> 127 px
+
+### AND THE DOC CONSEQUENCE, WHICH IS THE WHOLE POINT
+`notes/deviations.md` had said for two days that the paper configuration **"breaks the placement
+outright (0.005)"**. It does not; it places at 0.719 against the shipped 0.858. The page's own
+warning two paragraphs below -- "a disclosed deviation that is not real is as much a defect as
+an undisclosed one" -- applied to itself. ⇒ **A DEVIATION THAT LOOKS CATASTROPHIC IS WORTH
+RE-MEASURING BEFORE IT IS BELIEVED**, because the catastrophic number is the one most likely to
+be your own bug rather than the method's.
+★ AND THE DEVIATION STILL STANDS, on a smaller and more interesting footing: IoU 0.8 gives the
+  BETTER reconstruction (69/69 registered, 16.5 deg median view angle, track length 49, against
+  43/55, 2.7 deg, 26) and the WORSE placement. The shipped arm's object is a near-flat billboard
+  by its own 2.7 deg baseline, and silhouette IoU flatters a billboard viewed from the direction
+  it was built from -- UNTESTED here, because this capture holds no frame from another bearing.
+
+
 ## Fixed, but worth knowing about
 
 These all behaved as "the data is bad" until someone looked:
