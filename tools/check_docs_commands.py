@@ -11,6 +11,11 @@ flag with an impossible value: the quickstart and `notes/reproduce.md` both told
 pass their own reconstruction config as `--domain`, which the generation commands reject --
 `--domain` is `sim` or `real`, and the reader's own tree is the `--variant`.
 
+It checks the reverse direction too -- every command the CLI offers has to appear in `docs/`,
+so a command added to the parser and never documented is caught here rather than by its absence
+being noticed. And it checks the count `docs/pipeline.md` opens with, because a number written
+out in prose is exactly the kind of claim that rots silently (it said "Ten" at twelve commands).
+
 It still does not replace reading the page. A command can be spelled correctly, accepted by
 the parser, and point at the wrong tree.
 
@@ -32,6 +37,50 @@ PLACEHOLDER = re.compile(r"^<.*>$|^\$\{.*\}$|^N$|^X$")
 # Commands whose --domain is the GENERATION domain and must be sim or real. The others
 # (reconstruct, scene-up, new-variant) take a reconstruction config name there instead.
 GENERATION_SIDE = {"generate", "bridge", "object-poses", "demos", "show"}
+
+# The page that claims to list every command, and so has to.
+INDEX_PAGE = "docs/pipeline.md"
+
+NUMBER_WORDS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+    "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13,
+    "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18,
+    "nineteen": 19, "twenty": 20,
+}
+
+
+def undocumented(commands):
+    """Commands the parser offers that no page under ``docs/`` shows."""
+    text = {}
+    root = os.path.join(HERE, "docs")
+    for dirpath, _dirs, names in os.walk(root):
+        for n in names:
+            if n.endswith(".md"):
+                f = os.path.join(dirpath, n)
+                text[f] = open(f, encoding="utf-8", errors="replace").read()
+    missing = []
+    for c in sorted(commands):
+        pat = re.compile(r"momasplat\s+" + re.escape(c) + r"\b")
+        if not any(pat.search(t) for t in text.values()):
+            missing.append(c)
+    return missing
+
+
+def stated_count():
+    """The command count ``INDEX_PAGE`` opens with, as ``(written, number)``.
+
+    Returns ``(None, None)`` when the page states no count, which is also fine -- this only
+    checks a claim that is actually made.
+    """
+    path = os.path.join(HERE, INDEX_PAGE)
+    if not os.path.isfile(path):
+        return None, None
+    head = open(path, encoding="utf-8", errors="replace").read()[:400]
+    m = re.search(r"\b([A-Za-z]+|\d+) commands\b", head)
+    if not m:
+        return None, None
+    w = m.group(1)
+    return w, (int(w) if w.isdigit() else NUMBER_WORDS.get(w.lower()))
 
 
 def parser_map():
@@ -120,6 +169,16 @@ def main():
                 problems.append((rel, lineno,
                                  f"`momasplat {cmd} --domain {d}` -- domain is 'sim' or 'real'",
                                  "a reconstruction config or your own tree goes in --variant"))
+    for c in undocumented(pm):
+        problems.append((INDEX_PAGE, 0, f"`momasplat {c}` is in the CLI and in no page",
+                         "every command the parser offers has to appear under docs/"))
+
+    written, n = stated_count()
+    if n is not None and n != len(pm):
+        problems.append((INDEX_PAGE, 1,
+                         f"the page opens with {written!r} commands; the CLI has {len(pm)}",
+                         "a count written out in prose rots -- update it or drop it"))
+
     if not problems:
         print(f"every documented momasplat command is real "
               f"({seen} invocations across {len(doc_paths())} files, "

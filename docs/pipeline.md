@@ -1,6 +1,6 @@
 # Pipeline
 
-Ten commands. Reconstruction runs once per capture; the rest run once per demonstration.
+Twelve commands. Reconstruction runs once per capture; the rest run once per demonstration.
 
 Every command takes `--domain`, which names a config in `configs/`. Simulated and real captures
 use the same commands.
@@ -77,6 +77,7 @@ momasplat demos  --domain sim --variant <name>   # which demos can be generated,
 momasplat status --run <run_name>                # a generation run
 momasplat status --recon <config>                # a reconstruction, and where the hours go
 momasplat show   --domain sim --variant <name>   # the fully resolved config
+momasplat check                                  # is the install complete (see Install)
 ```
 
 ## Configuration
