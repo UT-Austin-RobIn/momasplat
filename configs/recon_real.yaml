@@ -8,9 +8,7 @@ class_name: "milk bottle"
 scene:
   colmap_dir:  ${root}/real_bottle_pipeline/processed/scene_colmap
   out_splat:   ${root}/real_bottle_pipeline/processed/gsplat_scene
-object:
-  expect_ckpt: ${root}/scratchpad/realobj/sat_vp2_scaled.pt
-
+object: {}
 # REAL h5 frames are BGR on disk (see CLAUDE.md). Without this Step 0 swaps R and B.
 source_bgr: true
 

@@ -9,9 +9,7 @@ class_name: "milk bottle"
 scene:
   colmap_dir:  ${root}/nave_scene_colmap
   out_splat:   ${root}/nave_scene_splat
-object:
-  expect_ckpt: ${root}/v20_processed/object_gsplat_results_iou_0.5_obj_0_v20c/ckpts/ckpt_bridgescale.pt
-
+object: {}
 # Sim frames are genuinely RGB.
 source_bgr: false
 
