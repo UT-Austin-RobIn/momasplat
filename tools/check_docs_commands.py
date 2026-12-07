@@ -16,11 +16,17 @@ so a command added to the parser and never documented is caught here rather than
 being noticed. And it checks the count `docs/pipeline.md` opens with, because a number written
 out in prose is exactly the kind of claim that rots silently (it said "Ten" at twelve commands).
 
+It also checks `install.py`'s flags, because those are the first thing a reader types and the
+install page shows six of them. They are read out of that script's `add_argument` calls by
+PARSING the source, never by importing or running it -- running the installer to ask what flags
+it has would risk installing something.
+
 It still does not replace reading the page. A command can be spelled correctly, accepted by
 the parser, and point at the wrong tree.
 
 Placeholders are expected and skipped: `<config>`, `<name>`, `<N>`, `<u/m>` and friends.
 """
+import ast
 import os
 import re
 import sys
@@ -40,6 +46,9 @@ GENERATION_SIDE = {"generate", "bridge", "object-poses", "demos", "show"}
 
 # The page that claims to list every command, and so has to.
 INDEX_PAGE = "docs/pipeline.md"
+
+# Where install.py's flags are declared. Read as text, never imported.
+INSTALLER_SRC = os.path.join("tools", "_install_impl.py")
 
 NUMBER_WORDS = {
     "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
@@ -97,6 +106,46 @@ def parser_map():
         for act in sp._actions:
             flags.update(act.option_strings)
         out[name] = flags
+    return out
+
+
+def installer_flags() -> set:
+    """Every option string `install.py` accepts, parsed out of its `add_argument` calls.
+
+    Deliberately static. Importing the installer runs its module body and asking its parser
+    directly would mean calling `main()`, which installs things -- not something a check may do.
+    """
+    path = os.path.join(HERE, INSTALLER_SRC)
+    tree = ast.parse(open(path, encoding="utf-8").read())
+    flags = set()
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "add_argument"):
+            for arg in node.args:
+                if isinstance(arg, ast.Constant) and isinstance(arg.value, str) \
+                        and arg.value.startswith("-"):
+                    flags.add(arg.value)
+    return flags
+
+
+def installer_invocations(path):
+    """``(line number, [flags])`` for each `install.py` invocation in a file."""
+    out = []
+    for i, line in enumerate(open(path, encoding="utf-8", errors="replace"), 1):
+        s = line.strip().lstrip("$").strip()
+        if not re.search(r"(?:^|\s)(?:python3?\s+)?(?:\S*/)?install\.py(?:\s|$)", s):
+            continue
+        s = re.split(r"\s+#", s)[0]
+        # These lines are often prose with the command in inline code, so a token can arrive as
+        # ``--rebuild`.`` -- strip markdown and sentence punctuation before judging the flag.
+        flags = []
+        for t in s.split():
+            if not t.startswith("--"):
+                continue
+            t = t.split("=")[0].strip("`*_.,;:)\"'")
+            if t.startswith("--") and len(t) > 2:
+                flags.append(t)
+        out.append((i, flags))
     return out
 
 
@@ -169,6 +218,19 @@ def main():
                 problems.append((rel, lineno,
                                  f"`momasplat {cmd} --domain {d}` -- domain is 'sim' or 'real'",
                                  "a reconstruction config or your own tree goes in --variant"))
+    iflags = installer_flags()
+    if not iflags:
+        problems.append((INSTALLER_SRC, 0, "no install.py flags found to check against",
+                         "the add_argument calls moved; update INSTALLER_SRC"))
+    else:
+        for path in doc_paths():
+            rel = os.path.relpath(path, HERE)
+            for lineno, flags in installer_invocations(path):
+                for f in flags:
+                    if f not in iflags:
+                        problems.append((rel, lineno, f"`install.py` has no flag {f}",
+                                         "it accepts: " + " ".join(sorted(iflags))))
+
     for c in undocumented(pm):
         problems.append((INDEX_PAGE, 0, f"`momasplat {c}` is in the CLI and in no page",
                          "every command the parser offers has to appear under docs/"))
