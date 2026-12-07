@@ -21,7 +21,7 @@ recipe for turning that into a real repository.
 
 **Pinning submodules at the upstream commits silently discards all 65 of our modified files.**
 Many of them are the difference between a stage running and a stage not running at all — see
-[MODIFICATIONS.md](modifications.md).
+[modifications.md](modifications.md).
 
 Three options:
 
@@ -233,7 +233,7 @@ complete and reproduces none of the change.
   `real_obj_poses_*.npz` is **replaced** by `python scripts/object_poses.py`, and
   `configs/real_scratch.yaml` uses the rebuilt file. `configs/real.yaml` still names the old one
   and says so in a comment — decide whether to ship that config at all.
-  See [MODIFICATIONS.md](modifications.md).
+  See [modifications.md](modifications.md).
 - **Replace the absolute paths.** `configs/recon_base.yaml` still has
   `conda_bin: /data-local/arnavb21/...`, and the domain configs carry data roots under
   `/data-local/arnavb21`. Everything else now goes through `${repo_root}`.

@@ -64,7 +64,7 @@ GH=<your-github-username>
 cd /data-local/arnavb21/$REPO
 git checkout -b momasplat-release      # a branch, so the original history is untouched
 git add -u                             # ONLY our edits -- see above
-git commit -m "MoMaSplat release: pipeline fixes (see momasplat-release/docs/MODIFICATIONS.md)"
+git commit -m "MoMaSplat release: pipeline fixes (see momasplat-release/notes/modifications.md)"
 git remote add release git@github.com:$GH/$REPO.git
 git push -u release momasplat-release
 ```

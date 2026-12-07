@@ -32,7 +32,15 @@ for r in $REPOS; do
     #   that is missing an entire later edit still reverses cleanly and reports OK. Compare the
     #   patch against a freshly generated diff instead -- that is exact, and it is the same
     #   command the write branch below uses, so the two cannot disagree.
-    if (cd "$HERE/third_party/$r" && git diff | diff -q - "$p" >/dev/null 2>&1); then
+    # ★ IGNORE THE `index` LINE, and that is not laziness (fixed 2026-12-06). git abbreviates
+    #   blob hashes to whatever length the repository currently needs, so the SAME content
+    #   exports as `index 4302ff81..9e0c1ed5` on one day and `index 4302ff810..9e0c1ed58` on
+    #   another. Comparing it reported BEHAVIOR-1K STALE while `git apply --check` against a
+    #   pristine tree was CLEAN -- i.e. the patch was correct and the checker was wrong, and
+    #   its advice ("rerun without --check") produced a no-op churn commit every time the
+    #   abbreviation moved. `git apply` resolves the object, so the length never matters to it.
+    if (cd "$HERE/third_party/$r" && git diff | grep -v '^index ' \
+          | diff -q - <(grep -v '^index ' "$p") >/dev/null 2>&1); then
       n=$(grep -c '^diff --git' "$p"); total=$((total+n))
       printf 'OK      %-30s %3d files\n' "$r" "$n"
     else
@@ -72,5 +80,5 @@ if [ "$untracked_total" -gt 0 ]; then
   echo "$untracked_total untracked code file(s). If the release needs one, \`git add -N\` it"
   echo "in its repo so \`git diff\` -- and therefore the patch -- can see it."
 fi
-[ "$rc" != 0 ] && echo "SOME PATCHES ARE STALE. docs/MODIFICATIONS.md quotes the file count; update it too."
+[ "$rc" != 0 ] && echo "SOME PATCHES ARE STALE. notes/modifications.md quotes the file count; update it too."
 exit $rc

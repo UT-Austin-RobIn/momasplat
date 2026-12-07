@@ -73,7 +73,7 @@ python scripts/list_demos.py  --domain real
 python scripts/show_config.py   --domain real --variant real_scratch     # what a run will actually read
 python scripts/generate.py --domain real --variant real_scratch --demo demo_59 --dry-run
 python scripts/generate.py --domain sim  --variant sim_scratch   --demo demo_8  --dry-run
-bash tools/refresh_patches.sh --check                         # 66 files / 10 repos, all OK
+bash tools/refresh_patches.sh --check                         # all patches match their trees
 ```
 
 **Look for:** every path printed exists; the head-cam offsets are *derived from head_fk*, not the
