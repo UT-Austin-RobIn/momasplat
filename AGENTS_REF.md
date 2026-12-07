@@ -325,6 +325,21 @@ A **170x gap**, firing on exactly the one model that is broken. Controls, re-run
     real_scratch   gauge 0.899 -> **0.899**, render 0.858 / 23.1 px unchanged, trim line ABSENT
     iou08 arm      gauge 0.005 -> **0.729**, render 0.004 -> **0.719**, centroid 8282 -> 127 px
 
+★ **AND THE TRIMMED GAUSSIANS DO NOT RENDER -- MEASURED, so nobody chases it.** The trim fixes
+the MEASUREMENT and leaves the model alone, so the 319 halo gaussians are still in the
+checkpoint the compositor loads. Projected through the npz exactly as the compositor does, all
+319 are in FRONT of the camera and **0 of 319 land inside 1920x1080** in any sampled frame, so
+they cost nothing in the image. Do not prune them from the model on this evidence -- a halo
+nearer the object WOULD render, and silently editing a reconstruction is not the placement
+stage's job.
+★ **THE GUARD HAD TO BE GUARDED, and this is the trap in the fix itself.** `_r < K * median(_r)`
+discards the ENTIRE model whenever the median radius is 0, which happens for a real case: a
+partially collapsed splat with more than half its core gaussians at one point. An empty core is
+worse than an untrimmed one -- it fails far from the cause. So the trim is skipped when the
+median radius is 0, and an EMPTY core (no gaussian above opacity 0.5 at all) is refused by name
+as the opacity-collapse signature, pointing at `scripts/check_splat_health.py`. Verified on all
+four degenerate inputs plus a clean cloud and a cloud with a 1% halo.
+
 ### AND THE DOC CONSEQUENCE, WHICH IS THE WHOLE POINT
 `notes/deviations.md` had said for two days that the paper configuration **"breaks the placement
 outright (0.005)"**. It does not; it places at 0.719 against the shipped 0.858. The page's own
@@ -1554,6 +1569,7 @@ when you touch one walkthrough, grep the others:
     python tools/check_missing_deps.py         a module the pipeline imports and nothing installs
     python tools/check_docs_commands.py        a command the docs show and the CLI rejects
     python tools/check_docs_paths.py           a repository path the docs name and we do not have
+    python tools/check_config_keys.py          a key in configs/ that NO code reads
 
 And one that does not need a tool -- every environment variable the code reads should be in
 `docs/pipeline.md`'s table, because an undocumented knob that changes results is invisible:
@@ -1588,6 +1604,19 @@ user override. Do not add them to the table; a knob a reader cannot usefully set
 ⇒ **ALL THREE ARE CALIBRATED BOTH WAYS, by hiding a package and by appending a fake command
   and a fake path to a doc.** A checker that has only ever passed is indistinguishable from a
   broken one.
+★ **`check_config_keys` EXISTS BECAUSE A DEAD KEY IS NOT INERT.** `reconstruct.py` forwards
+  whatever sits under a stage heading into that stage's own config, so an unread key reaches the
+  script, the script ignores it, and nothing says so. `expect_ckpt` sat in `recon_real.yaml` and
+  `recon_sim.yaml` pointing at `scratchpad/realobj/sat_vp2_scaled.pt`, a file only this machine
+  has -- and the quickstart tells a reader to COPY one of those files for their own capture.
+  It was the only dead key of **138**, and the check is calibrated on it: restore it and the
+  tool exits 1 naming it, remove it and the tool exits 0.
+  ★ ITS TEST IS DELIBERATELY LOOSE -- a key passes if its name appears as a whole word anywhere
+    under `momasplat/`, `scripts/` or `third_party/`. Several stage scripts read config by
+    name-in-a-dict rather than through a schema, so anything stricter fires on keys that ARE
+    consumed. It therefore cannot catch a dead key whose name collides with an ordinary
+    identifier, which is why it skips names under four characters rather than pretending to.
+
 ★ **`check_docs_paths` ONLY LOOKS AT DIRECTORIES WHERE A PATH CAN ONLY MEAN OURS**, and that
   narrowing was forced by its own first run: including `bin/`, `scripts/` and `third_party/`
   gave SEVEN false positives against TWO real findings -- `bin/nvcc` is inside CUDA_HOME,
