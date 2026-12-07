@@ -313,14 +313,33 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
     # median radius, and 1.1% from the IoU 0.8 model, taking its height to 2.363 against the
     # working arm's 2.309 -- two reconstructions agreeing on the object's size, which is the
     # corroboration that 2.3 is right and 6.2 was the artefact.
+    if len(core) == 0:
+        raise SystemExit(
+            f"[momasplat] {demo}: this object checkpoint has NO gaussian above opacity 0.5, so "
+            f"there is no model to place.\n"
+            f"  {src}\n"
+            f"  That is the opacity-collapse signature: a checkpoint saved just after an opacity "
+            f"reset is nearly transparent and renders black. Use one at or after the object "
+            f"stage's `densify_until_iter`, and check it with "
+            f"`python scripts/check_splat_health.py <checkpoint>`.")
+
     _K = float(os.environ.get("MOMASPLAT_CORE_RADIUS_K", "4.0"))
     _r = np.linalg.norm(core - np.median(core, axis=0), axis=1)
-    _keep = _r < _K * float(np.median(_r))
-    if not _keep.all():
+    _med = float(np.median(_r))
+    if _med <= 0.0:
+        # Degenerate: more than half the core sits at a single point, so there is no radius to
+        # scale the cut by and `_r < K * 0` would discard the ENTIRE model. Leave it alone and
+        # say so -- a trim that silently empties the thing it was added to protect is worse than
+        # no trim, and the placement's own IoU will report the consequence either way.
+        print(f"[momasplat] {demo}: over half this model's core gaussians sit at one point, so "
+              f"the radial outlier trim is skipped (no median radius to scale it by). A "
+              f"partially collapsed model places badly; look at the placement overlay.")
+    elif not (_r < _K * _med).all():
+        _keep = _r < _K * _med
         print(f"[momasplat] {demo}: dropped {int((~_keep).sum())} of {len(core)} core gaussians "
               f"({100.0 * float((~_keep).mean()):.2f}%) lying beyond {_K:g}x the core's median "
-              f"radius (max {float(_r.max()):.1f} vs median {float(np.median(_r)):.3f}) -- they "
-              f"inflate the object's measured height and with it every scale derived from it")
+              f"radius (max {float(_r.max()):.1f} vs median {_med:.3f}) -- they inflate the "
+              f"object's measured height and with it every scale derived from it")
         core = core[_keep]
 
     # Solve the scale per candidate rotation, not once on the unrotated model. The model's
