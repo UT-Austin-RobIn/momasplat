@@ -68,7 +68,15 @@ scene_poses:      ${root}/real_bottle_pipeline/processed/scene_poses_full_demo_5
 #   reads as a rotation bug and is not one.
 # ★ object_poses is the PRE-HACK file. The showcase-video npz had a hand-authored
 #   vertical correction and a gripper-ride baked in; both are removed for release.
-#   Replacing this with the anchor-free builder's output is an OPEN release task.
+# ★ AND IT CANNOT BE REPLACED ON THIS TREE -- this used to say "an OPEN release task",
+#   which sent the reader after something impossible. MEASURED 2026-12-06: EVERY object
+#   reconstruction belonging to the live tree has ZERO frames inside demo_59's
+#   manipulation window [23207, 23364]. The two largest hold 326 and 327 images spanning
+#   147..18791, stopping ~4400 frames short of it; the four small ones cover 44..417.
+#   With no VGGT frame in the carry there is nothing for SS6.4 to interpolate, at any
+#   effort, so the anchor-free builder has no input here.
+#   ⇒ THE HACK-FREE REAL PATH IS `configs/real_scratch.yaml`, whose own from-scratch run
+#     registers 12 frames inside that same window. Use `--variant real_scratch`.
 object_sources:
   - object_ckpt:     ${root}/scratchpad/realobj/sat_vp2_scaled.pt
     object_data_dir: ${root}/scratchpad/realobj/nav122
