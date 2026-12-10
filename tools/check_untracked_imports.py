@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Find every module a TRACKED file imports that exists only as an UNTRACKED file beside it.
 
 Run from the repository root:   python tools/check_untracked_imports.py

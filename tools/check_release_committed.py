@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """Is what works HERE the same as what a reader would CLONE?
 
 Run from the repository root:   python tools/check_release_committed.py

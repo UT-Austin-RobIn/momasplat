@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """Every `momasplat ...` command the documentation shows, checked against the real parser.
 
 Documentation drifts away from a CLI silently: the command keeps working, the page keeps

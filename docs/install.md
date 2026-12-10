@@ -2,7 +2,10 @@
 
 ## Prerequisites
 
-- **Conda / Miniconda**
+- **Conda / Miniconda**, with `conda activate` working in your shell. If it answers
+  *"Run 'conda init' before 'conda activate'"*, either run `conda init bash` and open a new
+  shell, or `source <your-conda>/etc/profile.d/conda.sh` first. Shared machines often ship conda
+  without that step, and it stops the very first command below.
 - **One CUDA GPU.** An IK lane holds about 19 GB, so a 48 GB card fits two.
 - **Disk**, measured on a clean run: **21 GB** for the environment with Isaac (7.6 GB without
   it, if you are only reconstructing), plus **7.5 GB** of model weights, plus BEHAVIOR-1K's own

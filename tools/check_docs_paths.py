@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """Repository paths the documentation names, checked against the files on disk.
 
 A page that tells a reader to run a script which has since moved fails for them on their first

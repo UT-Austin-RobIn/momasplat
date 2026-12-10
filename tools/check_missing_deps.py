@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """Third-party modules the pipeline IMPORTS that the running environment cannot provide.
 
 Run with the interpreter of the environment you want to test:

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """Every key in `configs/`, checked against whether any code on the pipeline path names it.
 
 A config key that nothing reads is worse than clutter, because `reconstruct.py` forwards

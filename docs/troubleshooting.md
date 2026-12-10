@@ -5,9 +5,16 @@ somewhere unrelated, so the symptom you see is often not where the problem is.
 
 !!! tip "Start here"
     ```bash
-    momasplat check            # or: python install.py --check
+    conda activate momasplat_gen   # every command below assumes this
+    momasplat check                # or: python3 install.py --check
     ```
     It reports every component the pipeline imports and, for anything missing, what it is for.
+
+    **Activate the environment first, for every command on this page.** On many machines a bare
+    `python` is still Python 2, and these scripts are Python 3 â€” you would get a `SyntaxError`
+    about an f-string, or about a non-ASCII character, neither of which has anything to do with
+    your actual problem. `install.py` detects that and tells you; the smaller tools cannot,
+    because Python 2 rejects the file before any check inside it can run.
 
 ## Installing
 
@@ -62,9 +69,9 @@ imports it, `nerfview` does, and nerfview's own packaging does not declare it â€
 success and the gap only appears at runtime.
 
 ```bash
-momasplat check                     # `object splat loader` catches this class now
-python tools/check_missing_deps.py  # walks every import the pipeline runs, and executes
-                                    # the one loaded dynamically
+momasplat check                      # `object splat loader` catches this class now
+python3 tools/check_missing_deps.py  # walks every import the pipeline runs, and executes
+                                     # the one loaded dynamically
 ```
 
 If it names something, add it to the core dependency line in `tools/_install_impl.py`.

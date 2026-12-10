@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+# -*- coding: utf-8 -*-
 """Install MoMaSplat into the active conda environment.
 
     python install.py --check     what is missing, and why it matters

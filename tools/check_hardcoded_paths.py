@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """Author-machine paths hardcoded in SHIPPED (git-tracked) code.
 
 Run from the repository root:   python tools/check_hardcoded_paths.py
