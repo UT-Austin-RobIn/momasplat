@@ -25,7 +25,10 @@ scene:
   #   5000 steps, so EVERY checkpoint up to `densify_until_iter: 35000` is captured immediately
   #   after an opacity reset and is NEARLY TRANSPARENT -- measured on this tree, checkpoints
   #   5000/10000/15000 all have max alpha 0.02 across 72k Gaussians and render BLACK.
-  #   Only checkpoints AFTER the last reset (>= 40000) are usable. Resuming from 15000.
+  #   Only checkpoints at or after `densify_until_iter` (>= 35000) are usable -- the resets
+  #   STOP when densification does, so 35000 is the first healthy one, measured 0.9993.
+  #   (This said >= 40000, which would have discarded a healthy checkpoint.)
+  #   Resuming from 15000, which is fine: training regrows the opacity it resumes from.
   checkpoint: ${root}/runs/scratch_sim_full/processed/gsplat_scene/checkpoint-15000
   num_iterations: 50000
 object: {}
