@@ -1571,6 +1571,16 @@ when you touch one walkthrough, grep the others:
     python tools/check_docs_paths.py           a repository path the docs name and we do not have
     python tools/check_config_keys.py          a key in configs/ that NO code reads
 
+THE IL HALF IS NOT COVERED BY ANY CHECKER, and was verified by hand on 2026-12-11 instead --
+recorded so it is not re-derived. `momasplat_il` holds torch 2.7.0+cu126 / numpy 2.2.6 /
+wandb 0.28.2, exactly what docs/policy-learning.md claims, and `imitation.scripts.train`
+imports. Every flag the page tells a reader to pass is accepted: --augmented_dir, --out_dir,
+--original_dir on rename_h5_files.py; --data_path, --save_path, --group_size, --viz on
+create_dataset.py; --config, --exp_name, --resume on the trainer. Both config fields the page
+says to edit (`data_config.data`, `train_config.output_dir`) exist in the shipped example
+configs. ★ Deliberately NOT turned into a checker: those scripts live in a submodule and their
+flags have not moved in months, so a fourth tool would cost more than the rot it prevents.
+
 And one that does not need a tool -- every environment variable the code reads should be in
 `docs/pipeline.md`'s table, because an undocumented knob that changes results is invisible:
 
