@@ -1,5 +1,5 @@
 diff --git a/OmniGibson/omnigibson/robots/tiago.py b/OmniGibson/omnigibson/robots/tiago.py
-index 4302ff81..9e0c1ed5 100644
+index 4302ff810..9e0c1ed58 100644
 --- a/OmniGibson/omnigibson/robots/tiago.py
 +++ b/OmniGibson/omnigibson/robots/tiago.py
 @@ -153,6 +153,13 @@ class Tiago(HolonomicBaseRobot, ArticulatedTrunkRobot, UntuckedArmPoseRobot, Act
