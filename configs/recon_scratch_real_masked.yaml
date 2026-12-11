@@ -1,0 +1,41 @@
+# ============================================================================================
+# CONTROLLED ARM of recon_scratch_real.yaml: the scene COLMAP is rebuilt with OBJECT MASKING
+# ON. Same images, same camera (1507.21/1508.42), masking the only variable.
+#
+# WHY. runs/scratch_real's scene COLMAP was built 2026-10-19, two weeks before
+# `--ImageReader.mask_path` was wired into reconstruct_sparse.sh, so the variant the docs
+# recommend for real still carries the F2 ghost bottle. MEASURED 2026-12-11 by projecting each
+# model's own triangulated observations into 80 registered images:
+#       UNMASKED  25069 of 158131 observations land ON the object = 15.85%, vs 3.16% of frame
+#                 area -- 5.0x OVER-REPRESENTED
+#       MASKED        0 of 140700                                 = 0.00%  -- 0.0x
+# and registration did not suffer: 258 images in both.
+#
+# ★★★★★ `input_dir` POINTS AT THE MASKED TREE, NOT THE ORIGINAL, AND THAT IS THE WHOLE POINT.
+#   An earlier attempt set only `scene.colmap_dir` and left input_dir on the original; the
+#   scene script derives its paths from input_dir, so it retrained the ORIGINAL splat on the
+#   ORIGINAL unmasked COLMAP and reported success. Setting colmap_dir is not enough.
+#
+# ★★★★★ THE MASKED MODEL IS A NEW GAUGE. Over the 258 cameras it shares with the original the
+#   best-fit similarity is 0.6954 deg of rotation and 0.11% of scale (median residual after
+#   fitting 0.0144 units, raw difference 0.0499). Small enough to look like rounding, and it is
+#   NOT: at the bottle's ~10-unit depth 0.7 deg is ~0.12 units, about the bottle's own width.
+#   ⇒ So `scene_up`, `scene_units_per_metre`, the 6.3 Sim(3) and the object splat must be
+#     re-derived against THIS model -- which is what running `--step object` here does. Do NOT
+#     ship a generation config that swaps only `scene_checkpoint`.
+#
+# The processed/ tree symlinks its INPUTS to runs/scratch_real (frames, masks, metadata,
+# intrinsics) and holds the masked scene_colmap; the stage's OUTPUTS are written here.
+# ============================================================================================
+domain: real
+root: /data-local/arnavb21
+input_dir: ${root}/runs/scratch_real_masked/processed
+raw_h5:    ${root}/runs/scratch_real/raw
+class_name: "milk bottle"
+scene:
+  colmap_dir: ${root}/runs/scratch_real_masked/processed/scene_colmap
+  out_splat:  ${root}/runs/scratch_real_masked/processed/gsplat_scene
+object: {}
+
+source_bgr: true
+intrinsics: {fx: 1507.21, fy: 1508.42, cx: 960.0, cy: 540.0, width: 1920, height: 1080}
