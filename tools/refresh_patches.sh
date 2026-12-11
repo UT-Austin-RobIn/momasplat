@@ -14,8 +14,16 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CHECK_ONLY=0
 [ "${1:-}" = "--check" ] && CHECK_ONLY=1
 
+# ★★★★★ EVERY REPO THAT HAS A PATCH, NOT JUST THE ONES WITH AN UNCOMMITTED DIFF.
+#   Until 2026-12-11 this listed only repos where `git diff` was non-empty, which hid the
+#   defect below completely: 8 of the 9 patched repos have their changes COMMITTED inside the
+#   submodule, so `git diff` is empty there and `--check` skipped them and reported healthy.
+#   It was blind to 63 of the 65 patched files.
 REPOS=$(cd "$HERE/third_party" && for d in */; do
-          r=${d%/}; [ -e "$r/.git" ] && [ -n "$(cd "$r" && git diff --name-only 2>/dev/null)" ] && echo "$r"
+          r=${d%/}; [ -e "$r/.git" ] || continue
+          if [ -f "$HERE/patches/$r.patch" ] || [ -n "$(cd "$r" && git diff --name-only 2>/dev/null)" ]; then
+            echo "$r"
+          fi
         done)
 
 rc=0
@@ -39,7 +47,14 @@ for r in $REPOS; do
     #   pristine tree was CLEAN -- i.e. the patch was correct and the checker was wrong, and
     #   its advice ("rerun without --check") produced a no-op churn commit every time the
     #   abbreviation moved. `git apply` resolves the object, so the length never matters to it.
-    if (cd "$HERE/third_party/$r" && git diff | grep -v '^index ' \
+    # ★ THE COMMITTED CASE IS NORMAL, NOT STALE. In 8 of the 9 patched repos our changes are
+    #   COMMITTED inside the submodule, so `git diff` is legitimately empty while the patch is
+    #   full. Calling that STALE would paint a healthy tree red for ever -- the "a check that
+    #   refuses known-good work is worse than no check" failure this project already records.
+    if [ -z "$(cd "$HERE/third_party/$r" && git diff)" ] && [ -s "$p" ]; then
+      n=$(grep -c '^diff --git' "$p"); total=$((total+n))
+      printf 'OK      %-30s %3d files (committed in the submodule)\n' "$r" "$n"
+    elif (cd "$HERE/third_party/$r" && git diff | grep -v '^index ' \
           | diff -q - <(grep -v '^index ' "$p") >/dev/null 2>&1); then
       n=$(grep -c '^diff --git' "$p"); total=$((total+n))
       printf 'OK      %-30s %3d files\n' "$r" "$n"
@@ -48,7 +63,26 @@ for r in $REPOS; do
       rc=1
     fi
   else
-    (cd "$HERE/third_party/$r" && git diff > "$p")
+    # ★★★★★ REFUSE TO SHRINK A PATCH. `git diff` shows only UNCOMMITTED changes, and in 8 of
+    #   the 9 patched repos ours are COMMITTED inside the submodule -- so regenerating would
+    #   have replaced a 23-file patch with an empty one and reported "wrote 0 files" as
+    #   success. MEASURED 2026-12-11, before this guard: a plain run of this script would have
+    #   destroyed 63 of the 65 patched files across 8 repos.
+    #   A patch is the only record of what a CLONE needs, so losing it is unrecoverable
+    #   without this repository's own history.
+    _new=$(cd "$HERE/third_party/$r" && git diff)
+    _nnew=$(printf '%s' "$_new" | grep -c '^diff --git')
+    _nold=0; [ -f "$p" ] && _nold=$(grep -c '^diff --git' "$p")
+    if [ "$_nnew" -lt "$_nold" ]; then
+      printf 'REFUSED %-30s would drop %d of %d files -- NOT overwritten\n' \
+             "$r" "$((_nold-_nnew))" "$_nold"
+      echo "        Our changes there are COMMITTED in the submodule, so \`git diff\` cannot see"
+      echo "        them. Regenerating would discard the patch. To capture a NEW edit in such a"
+      echo "        repo, diff against the commit before ours and append, or commit it there and"
+      echo "        leave the patch alone. Force with REFRESH_ALLOW_SHRINK=1 if you truly mean it."
+      if [ "${REFRESH_ALLOW_SHRINK:-0}" != "1" ]; then rc=1; total=$((total+_nold)); continue; fi
+    fi
+    printf '%s\n' "$_new" > "$p"
     n=$(grep -c '^diff --git' "$p"); total=$((total+n))
     printf 'wrote   %-30s %3d files\n' "$r" "$n"
   fi
