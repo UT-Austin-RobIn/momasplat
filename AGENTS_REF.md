@@ -279,6 +279,42 @@ very thing it is meant to show.
 
 ---
 
+## THE MASKED REAL SCENE: THE GHOST IS GONE FROM THE RECONSTRUCTION, AND THE GAUGE MOVED 0.7 deg
+
+2026-12-11. `runs/scratch_real`'s scene COLMAP was built 2026-10-19, two weeks before
+`--ImageReader.mask_path` was wired in, so the variant the docs recommend for real still carried
+F2 -- the ghost bottle the user reported. Rebuilt with masking ON, same images, same camera
+(1507.21/1508.42), masking the ONLY variable, into `scratchpad/ghostfix/masked`.
+
+    model                observations   ON the object        frame share   over-rep
+    UNMASKED (shipped)       158131     25069 = 15.85%          3.16%        5.0x
+    MASKED                   140700         0 =  0.00%          3.19%        0.0x
+
+**EXACTLY ZERO, AND REGISTRATION DID NOT SUFFER** -- 258 images in both, so the fear that masking
+the most textured thing on the table would cost frames does not hold here either.
+
+### ★★★★★ BUT IT IS A NEW GAUGE, AND THE SHIFT IS SMALL ENOUGH TO BE MISSED
+Over the 258 cameras both models share:
+        raw centre difference      median 0.0499   max 0.1730 units (scene is ~20.4 across)
+        best-fit similarity        scale 0.998868   rotation **0.6954 deg**   |t| 0.0092
+        residual after that fit    median 0.0144   max 0.1120
+⇒ ~70% of the raw difference is a SYSTEMATIC transform, not mapper noise. 0.05 units in a
+  20-unit scene reads as "the same gauge" and is NOT: at the bottle's ~10-unit depth, 0.7 deg is
+  ~0.12 units of lateral shift, comparable to the bottle's own width.
+⇒ **SO SWAPPING `scene_checkpoint` ALONE IS WRONG.** `scene_up`, `scene_units_per_metre`, the
+  6.3 object->scene Sim(3) and the object splat (trained in the SCENE frame) are all expressed
+  in the OLD gauge. This is the trap this file already records for the sim arms, hit again with
+  a transform small enough to look like rounding.
+⇒ **THE TWO USES SPLIT, and only one is blocked:**
+    LOOKING at whether the ghost is gone   FINE. The scene layer renders from scene_poses in the
+                                           old gauge, so a 0.7 deg camera error is ~18 px at
+                                           1507 px focal -- immaterial for "is there a
+                                           bottle-shaped blob on the table".
+    SHIPPING it as the real scene          NEEDS the object stage re-run against the masked
+                                           COLMAP (6.3 bridge + object splat, ~1 h), or the
+                                           values carried across deliberately. Do not ship a
+                                           checkpoint swap.
+
 ## A 1% HALO OF FAR GAUSSIANS DESTROYED A PLACEMENT, AND THE TELL WAS THAT EVERY ROTATION TIED
 
 Found 2026-12-05 while asking why the paper-faithful `iou_threshold: 0.8` arm of the real tree
