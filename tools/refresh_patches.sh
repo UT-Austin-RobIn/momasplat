@@ -59,7 +59,21 @@ for r in $REPOS; do
       n=$(grep -c '^diff --git' "$p"); total=$((total+n))
       printf 'OK      %-30s %3d files\n' "$r" "$n"
     else
-      printf 'STALE   %-30s patch does not match the working tree -- rerun without --check\n' "$r"
+      # ★ THE ADVICE HAS TO MATCH WHAT THE WRITE PATH WILL ACTUALLY DO. "Rerun without
+      #   --check" is right only when the patch would not SHRINK; in a repo whose changes are
+      #   committed, a rerun is refused, so telling the reader to rerun sends them in a circle.
+      _pn=$(grep -c '^+' "$p")
+      _dn=$(cd "$HERE/third_party/$r" && git diff | grep -c '^+')
+      if [ "$_dn" -lt "$_pn" ]; then
+        printf 'STALE   %-30s working tree differs, and a rerun would DROP %d of %d lines\n' \
+               "$r" "$((_pn-_dn))" "$_pn"
+        echo "        Our changes here are COMMITTED in the submodule, so \`git diff\` shows only"
+        echo "        your new edit. Capture it with:  cd third_party/$r && git diff <the commit"
+        echo "        before ours> > ../../patches/$r.patch   -- and remember a clone takes this"
+        echo "        repo from the PINNED COMMIT, so commit it here and re-record the gitlink."
+      else
+        printf 'STALE   %-30s patch does not match the working tree -- rerun without --check\n' "$r"
+      fi
       rc=1
     fi
   else
@@ -71,10 +85,14 @@ for r in $REPOS; do
     #   A patch is the only record of what a CLONE needs, so losing it is unrecoverable
     #   without this repository's own history.
     _new=$(cd "$HERE/third_party/$r" && git diff)
-    _nnew=$(printf '%s' "$_new" | grep -c '^diff --git')
-    _nold=0; [ -f "$p" ] && _nold=$(grep -c '^diff --git' "$p")
+    # ★ COUNT ADDED LINES, NOT FILES. A file-count test passes while the content of that
+    #   file is gutted: sam2-momasplat's patch is 1 file / 31 added lines, and an uncommitted
+    #   one-line edit also reports 1 file -- so the count said "no shrink" while a rerun would
+    #   have dropped 30 lines of committed change. Measure the quantity that is actually lost.
+    _nnew=$(printf '%s' "$_new" | grep -c '^+')
+    _nold=0; [ -f "$p" ] && _nold=$(grep -c '^+' "$p")
     if [ "$_nnew" -lt "$_nold" ]; then
-      printf 'REFUSED %-30s would drop %d of %d files -- NOT overwritten\n' \
+      printf 'REFUSED %-30s would drop %d of %d added lines -- NOT overwritten\n' \
              "$r" "$((_nold-_nnew))" "$_nold"
       echo "        Our changes there are COMMITTED in the submodule, so \`git diff\` cannot see"
       echo "        them. Regenerating would discard the patch. To capture a NEW edit in such a"
