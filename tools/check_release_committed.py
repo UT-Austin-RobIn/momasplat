@@ -146,6 +146,17 @@ def main():
             pass
         elif ahead not in ("0", "?"):
             notes.append(f"{ahead} commit(s) not on {upstream}")
+            # ★ GIVE THE COMMAND, AND DERIVE THE BRANCH FROM WHAT THIS SUBMODULE TRACKS.
+            #   "push the submodule" is not enough: on 2026-12-11 that advice was followed with
+            #   `HEAD:main`, which created a NEW branch while .gitmodules tracked
+            #   `momasplat-release`. The gitlink stayed reachable by SHA, so clones worked, but
+            #   `git submodule update --remote` would have silently rewound to the old commit.
+            if "/" in upstream:
+                _remote, _branch = upstream.split("/", 1)
+                notes.append(f"      push with:  cd {name} && "
+                             f"git push {_remote} HEAD:{_branch}")
+                notes.append(f"      ({_branch} is the branch .gitmodules tracks -- pushing to "
+                             f"any other name leaves it stale)")
 
         if notes:
             problems += 1
