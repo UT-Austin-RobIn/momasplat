@@ -224,6 +224,25 @@ tools/refresh_patches.sh --check    # verify only; non-zero exit if any is stale
 Run the `--check` form before any release tag. A stale patch is invisible: the repository looks
 complete and reproduces none of the change.
 
+> ★ **`refresh_patches.sh` only sees UNCOMMITTED changes, and ours are mostly committed.** We
+> took option A, so 8 of the 9 patched repos carry their changes as a commit inside the
+> submodule — `git diff` there is empty. Before 2026-12-11 a plain run would therefore have
+> replaced those 8 patches with empty ones and printed *"wrote 0 files"* as success, and
+> `--check` skipped those repos entirely, reporting health while blind to 63 of the 65 files.
+> Both are fixed: the write path refuses to shrink a patch (`REFRESH_ALLOW_SHRINK=1` overrides)
+> and `--check` reports the committed case as OK.
+>
+> ⇒ **To capture a NEW edit in a repo whose changes are already committed**, diffing the working
+> tree is not enough — `git diff <the commit before ours>` is what reproduces the whole set.
+> And because a clone takes submodule code from the **pinned commit**, an edit that is only in
+> your working tree does not reach a reader at all: commit it in the submodule, push, and
+> re-record the gitlink in the parent.
+>
+> ⇒ **The patches are a RECORD, not the delivery path.** The parent pins our own commits, so a
+> clone gets the modified code with no apply step — the 2026-12-09 fresh-clone test ran every
+> stage `rc=0` without touching `patches/`. Losing the patch set would lose the documented
+> record, not break an install.
+
 ---
 
 ## Step 4 — before you push anything
