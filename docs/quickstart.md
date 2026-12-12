@@ -56,9 +56,19 @@ momasplat reconstruct --domain <config> --step prep
 momasplat reconstruct --domain <config> --step segment    # stops; look at the masks
 momasplat reconstruct --domain <config> --step track
 momasplat reconstruct --domain <config> --step scene --gpu 0
-momasplat scene-up    --domain <config>                   # paste its two values into the config
+momasplat scene-up    --domain <config>                   # SIM ONLY -- see below; paste its two values in
 momasplat reconstruct --domain <config> --step object
 ```
+
+`scene-up` runs on **simulated** captures only, and refuses with its reasons on a real one: a
+simulator records the camera pose directly (`obs/cam_pose`) while a real capture records the base
+and head joints and the camera comes from forward kinematics, and the frame-block mapping the
+command uses to pick nav frames was measured on sim. On a real capture derive `scene_up` and
+`scene_units_per_metre` yourself and check them with the angle `object-poses` prints — it compares
+your vertical against the direction the recorded object stands in the image, which needs no ground
+truth. Do not guess the mapping to get past the refusal: a `scene_up` tens of degrees wrong is the
+defect that cost this project a placement score of 0.392 against a normal 0.76, and nothing
+downstream can tell you it is wrong.
 
 ## 4. Point generation at your tree
 
@@ -104,7 +114,7 @@ reliable than predicting which will be good.
 | segment | the masks — everything downstream inherits them |
 | new-variant | that it did not warn about an inherited `scene_units_per_metre`; that number is tree-specific |
 | scene | the splat is not opacity-collapsed (generation refuses one that is) |
-| scene-up | it did not refuse; if it did, your COLMAP camera is wrong |
+| scene-up | it did not refuse. On a **simulated** capture a refusal means the nav camera cloud is not planar, and the usual cause is a wrong COLMAP camera. On a **real** capture it refuses outright and says so — derive the two values by hand |
 | object-poses | the overlap score, and the overlay image |
 | generate | `verify`'s three gates, then watch one video |
 

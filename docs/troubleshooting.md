@@ -181,8 +181,15 @@ wheels, under `site-packages/nvidia/<lib>/include`, which no compiler searches. 
 conda's `libcusparse-dev`: they are the headers your torch was built against.
 
 ```bash
-export CPATH="$(python -c 'import sysconfig,os;p=os.path.join(sysconfig.get_paths()["purelib"],"nvidia");print(":".join(sorted(os.path.join(p,n,"include") for n in os.listdir(p))))'):$CPATH"
+export CPATH="$(ls -d "$(python -c 'import sysconfig;print(sysconfig.get_paths()["purelib"])')"/nvidia/*/include 2>/dev/null | paste -sd:):$CPATH"
 ```
+
+The glob matters: an earlier version of this line listed `site-packages/nvidia/` with
+`os.listdir` and so put `nvidia/__init__.py/include` and `nvidia/__pycache__/include` on CPATH
+(14 entries where 12 are real), and it raised `FileNotFoundError` outright when that directory
+did not exist — which is exactly the environment where you would be reading this. The glob
+cannot match a file, and prints nothing instead of failing. If it prints nothing, your torch did
+not come from the `nvidia-*` wheels and this is not your problem.
 
 **`IndexError: list index out of range`, deep inside torch.**
 No GPU is visible, so torch cannot tell which architectures to build for — it enumerates visible
