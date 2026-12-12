@@ -71,6 +71,51 @@ def config_keys() -> dict:
     return found
 
 
+# ---------------------------------------------------------------------------------------------
+# Gauge consistency.
+#
+# A variant that points at a DIFFERENT scene reconstruction is pointing at a different COLMAP
+# GAUGE, and `scene_up` / `scene_units_per_metre` are expressed in that gauge. Nothing derived
+# from the old one transfers. How badly they differ is not subtle: the three sim variants carry
+# [0.202,-0.467,0.861], [0.227,0.927,-0.299] and [-0.000,0.678,0.735] -- three reconstructions of
+# one room, three verticals tens of degrees apart.
+#
+# A variant that overrides `scene_checkpoint` and inherits either gauge value is therefore making
+# a claim it has not shown. The claim can be TRUE -- the four real variants inherit real.yaml's
+# vector and the image check in `object-poses` reads 3.6 deg there -- but it has to be recorded,
+# because the alternative is the defect that cost this project a 0.392 placement IoU: a scene_up
+# silently tens of degrees wrong, with nothing downstream able to tell.
+#
+# So: inheriting is allowed, stating nothing is not. Acknowledge it with a comment line
+#     # gauge-inherited-ok: scene_up -- <how it was validated>
+GAUGE_KEYS = ("scene_up", "scene_units_per_metre")
+ACK_RE = re.compile(r"^\s*#\s*gauge-inherited-ok:\s*([a-z_]+)\s*--\s*\S", re.M)
+
+
+def _sets_key(text, key):
+    return re.search(r"^\s*" + re.escape(key) + r"\s*:", text, re.M) is not None
+
+
+def gauge_problems():
+    """Variants that re-point `scene_checkpoint` without re-deriving or acknowledging the gauge."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(HERE, "configs", "*.yaml"))):
+        name = os.path.basename(path)
+        if name in ("base.yaml", "sim.yaml", "real.yaml") or name.startswith("recon_"):
+            continue  # base and the two domain configs are the gauge's origin, not inheritors
+        try:
+            text = open(path, encoding="utf-8", errors="replace").read()
+        except OSError:
+            continue
+        if not _sets_key(text, "scene_checkpoint"):
+            continue  # same reconstruction as its domain -> same gauge, nothing to re-derive
+        acked = {m.group(1) for m in ACK_RE.finditer(text)}
+        for k in GAUGE_KEYS:
+            if not _sets_key(text, k) and k not in acked:
+                out.append((name, k))
+    return out
+
+
 def main() -> int:
     text = code_text()
     keys = config_keys()
@@ -81,6 +126,21 @@ def main() -> int:
         if re.search(r"(?<![A-Za-z0-9_])" + re.escape(k) + r"(?![A-Za-z0-9_])", text):
             continue
         dead.append((k, sorted(files)))
+
+    gauge = gauge_problems()
+    if gauge:
+        print(f"[ERROR] {len(gauge)} variant/gauge value(s) inherited across a different scene "
+              f"reconstruction without being re-derived or acknowledged:\n")
+        for name, k in gauge:
+            print(f"  configs/{name}  overrides scene_checkpoint but neither sets nor "
+                  f"acknowledges {k}")
+        print("\nA different scene_checkpoint is a different COLMAP gauge, and both gauge values")
+        print("are expressed in it -- the three sim variants' verticals are tens of degrees apart.")
+        print("Either set the key for this reconstruction, or record that the inherited value was")
+        print("checked, with the evidence:")
+        print("    # gauge-inherited-ok: scene_up -- object-poses' image check reads 3.6 deg here")
+        if not dead:
+            return 1
 
     if not dead:
         print(f"[INFO] every config key is named by some code "

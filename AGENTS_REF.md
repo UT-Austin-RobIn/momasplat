@@ -1608,8 +1608,40 @@ when you touch one walkthrough, grep the others:
                                                does not back up (patch files, submodules)
     python tools/check_docs_paths.py           a repository path the docs name and we do not
                                                have, AND a link whose #anchor names no heading
-    python tools/check_config_keys.py          a key in configs/ that NO code reads
+    python tools/check_config_keys.py          a key in configs/ that NO code reads, AND a
+                                               variant that re-points scene_checkpoint (a new
+                                               COLMAP gauge) while inheriting scene_up or
+                                               scene_units_per_metre unacknowledged
     tools/refresh_patches.sh --check           a patch that no longer matches its working tree
+
+### THE GAUGE CHECK, AND THE MEASUREMENT OF MINE THAT WAS INVALID (2026-12-11)
+
+`configs/real_scratch.yaml` re-derives `scene_units_per_metre` for its own reconstruction
+(**16.97** against real.yaml's 9.71) and INHERITS `scene_up` from real.yaml. So the author knew
+the gauge had changed, updated one gauge value and not the other -- and nothing said so.
+★ THE RISK IS NOT HYPOTHETICAL AND THE CONFIGS THEMSELVES PROVE IT: the three sim variants
+  carry `[0.202,-0.467,0.861]`, `[0.227,0.927,-0.299]` and `[-0.000,0.678,0.735]` -- three
+  reconstructions of one room, three verticals tens of degrees apart. A vertical silently tens of
+  degrees wrong is exactly the defect that cost this project a 0.392 placement IoU.
+⇒ THE INHERITED VECTOR IS NEVERTHELESS FINE HERE, and that is recorded rather than assumed:
+  `object-poses`' image check reads **3.6 deg** on runs/scratch_real, and the masked tree is
+  **0.6954 deg** of rotation from it, so it holds to ~4.3 deg there too. `check_config_keys`
+  now requires either the key or a `# gauge-inherited-ok: <key> -- <evidence>` line, and all
+  four real variants carry one. Calibrated in a single run: it fires on the four that inherit
+  and passes the six sim variants that set their own.
+
+★★★★★ **AND MY FIRST ATTEMPT TO MEASURE THE GAUGE HOP WAS INVALID -- CROSS-TREE FILENAME
+COLLISION, CAUGHT BY THE FIT'S OWN RESIDUAL.** I fitted the live->scratch rotation from cameras
+the two real scene models share BY NAME, got a tidy-looking **33.95 deg** gauge rotation and
+"the inherited scene_up is 23.10 deg off", and nearly reported a live bug. The fit's per-camera
+residual was **median 13.62 deg, p90 44.32** -- far too large for a rigid relation, which is the
+tell. Both trees name frames by GLOBAL index and the two trees index DIFFERENTLY (demo_59 is
+[1050,1207] in the 4-demo subset and [23207,23364] live), so the 12 "shared" names are
+COLLISIONS inside the overlapping 0..1611 range, not the same cameras.
+⇒ **TWO RECONSTRUCTIONS OF THE SAME SCENE DO NOT SHARE A CAMERA JUST BECAUSE THEY SHARE A
+  FILENAME.** This file's own rule about sim/real sharing demo names, one level along -- and the
+  only reason it was caught is that `gauge_transfer.py`'s lesson ("a transform-fitting tool must
+  report its residual and you must read it") was already written down.
 
 ★ **THE ANCHOR CHECK DELIBERATELY DOES NOT NEED mkdocs.** `mkdocs.yml` carries
   `validation.anchors: warn`, which `--strict` turns into an error -- but the docs environment is

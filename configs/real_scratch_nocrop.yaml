@@ -20,6 +20,13 @@
 #   tree. That is why `--offset` differs (664 vs 22821).
 
 # --- scene -------------------------------------------------------------------
+# gauge-inherited-ok: scene_up -- inherited from real.yaml and VALIDATED in this gauge,
+#   not assumed: object-poses' image check (the angle between scene_up and the direction
+#   the RECORDED bottle stands) reads 3.6 deg on this reconstruction. That angle is a
+#   property of the GAUGE, so it carries to every variant built on runs/scratch_real;
+#   the placement IoU is a per-variant number and is quoted in each file's own header.
+#   scene_units_per_metre IS re-derived below -- 16.97 against real.yaml's 9.71 -- so do
+#   not read the inherited vertical as an oversight.
 scene_checkpoint: ${root}/runs/scratch_real/processed/gsplat_scene/checkpoint-50000
 scene_colmap_dir: ${root}/runs/scratch_real/processed/scene_colmap/colmap
 scene_images_dir: ${root}/runs/scratch_real/processed/shared_frames_merged

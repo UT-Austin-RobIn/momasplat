@@ -43,6 +43,11 @@
 #     alpha 0.995, so removing them reveals table rather than a hole. See CLAUDE.md 3c.
 #   ⇒ Use this tree for a CLEAN RECONSTRUCTION; it is most of a ghost fix, not all of one.
 # ============================================================================================
+# gauge-inherited-ok: scene_up -- inherited from real.yaml. This tree is a THIRD gauge,
+#   and the hop is measured rather than assumed: over the 258 shared cameras the
+#   best-fit similarity from runs/scratch_real to this tree is 0.6954 deg of rotation
+#   and 0.11% of scale, so the vector that reads 3.6 deg there holds to ~4.3 deg here.
+#   scene_units_per_metre is re-derived below.
 scene_checkpoint: ${root}/runs/scratch_real_masked/processed/gsplat_scene/checkpoint-50000
 scene_colmap_dir: ${root}/runs/scratch_real_masked/processed/scene_colmap/colmap
 scene_images_dir: ${root}/runs/scratch_real/processed/shared_frames_merged
