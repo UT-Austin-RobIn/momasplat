@@ -1597,15 +1597,26 @@ when you touch one walkthrough, grep the others:
     grep -rn "momasplat \(bridge\|object-poses\|generate\) --domain \(sim\|real\) " \
         docs/ notes/ README.md | grep -v variant
 
-### THE SIX CHECKS TO RUN BEFORE A RELEASE PUSH, AND WHAT EACH ONE CANNOT SEE
+### THE SEVEN CHECKS TO RUN BEFORE A RELEASE PUSH, AND WHAT EACH ONE CANNOT SEE
 
     python tools/check_untracked_imports.py    a tracked file imports an UNTRACKED sibling
     python tools/check_hardcoded_paths.py      /data-local/<user>/... in shipped code
     python tools/check_release_committed.py    would a CLONE get what works here?
     python tools/check_missing_deps.py         a module the pipeline imports and nothing installs
-    python tools/check_docs_commands.py        a command the docs show and the CLI rejects
-    python tools/check_docs_paths.py           a repository path the docs name and we do not have
+    python tools/check_docs_commands.py        a command/flag the docs show and the CLI rejects,
+                                               AND a count written out in prose that the repo
+                                               does not back up (patch files, submodules)
+    python tools/check_docs_paths.py           a repository path the docs name and we do not
+                                               have, AND a link whose #anchor names no heading
     python tools/check_config_keys.py          a key in configs/ that NO code reads
+    tools/refresh_patches.sh --check           a patch that no longer matches its working tree
+
+★ **THE ANCHOR CHECK DELIBERATELY DOES NOT NEED mkdocs.** `mkdocs.yml` carries
+  `validation.anchors: warn`, which `--strict` turns into an error -- but the docs environment is
+  a THROWAWAY (`env/requirements-docs.txt` says so, and the one on this box was deleted in the
+  2026-12-09 disk cleanup), so a build-time check does not routinely run. Today the docs contain
+  only TWO cross-page anchors, so the check is nearly vacuous; it exists because a renamed
+  heading breaks them silently and the suite should not depend on an env nobody keeps.
 
 THE IL HALF IS NOT COVERED BY ANY CHECKER, and was verified by hand on 2026-12-11 instead --
 recorded so it is not re-derived. `momasplat_il` holds torch 2.7.0+cu126 / numpy 2.2.6 /
@@ -1698,7 +1709,13 @@ user override. Do not add them to the table; a knob a reader cannot usefully set
   line, so a fixed `line[3:]` chopped a character off the path (`hird_party/...`). Only the first
   line is affected, so it hid until the line that mattered happened to be first.
 
-## Four submodules are pinned to commits that exist only on this machine
+## Four submodules were pinned to commits that existed only on this machine (RESOLVED 2026-12-09)
+
+**RESOLVED.** All twelve gitlinks are now reachable from a remote branch -- re-measured
+2026-12-11 with the same command, twelve of twelve `ok` -- and the fresh-clone test of
+2026-12-09 installed and ran the pipeline from GitHub. Kept for the detection method, which is
+the reusable part: a gitlink can point at a commit that exists nowhere but your disk, and
+nothing in `git status` says so.
 
 Measured 2026-12-02, `git submodule foreach` comparing each gitlink SHA against
 `git branch -r --contains`:

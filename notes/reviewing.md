@@ -77,7 +77,7 @@ bash tools/refresh_patches.sh --check                         # all patches matc
 ```
 
 **Look for:** every path printed exists; the head-cam offsets are *derived from head_fk*, not the
-config guesses; `metric camera ON/off` matches the domain; the patch check says OK for all ten
+config guesses; `metric camera ON/off` matches the domain; the patch check says OK for all nine
 repos. A dry-run that names a missing file is the pre-flight doing its job — that is the bug class
 where you fix one path, re-run, and meet the next.
 

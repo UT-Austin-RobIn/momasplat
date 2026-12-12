@@ -1,19 +1,30 @@
 # Our changes to the upstream repositories
 
-`third_party/` holds thirteen upstream repositories — twelve for generation, plus `imitation`
-for policy learning. We modified **ten** of them: **65 tracked files**, captured as patches in
-`patches/`.
+`third_party/` holds twelve repositories — eleven for generation, plus `imitation` for policy
+learning. We modified **nine** of them: **65 tracked files**, recorded as patches in `patches/`.
 
 This matters because the changes are not cosmetic. **Several stages cannot run at all without
-them** — they are not local preferences, they are defects in the code as committed. If you pin
-submodules at the upstream commits and skip the patches, the pipeline will fail in ways that look
-like data problems.
+them** — they are not local preferences, they are defects in the code as committed.
 
-Apply them with:
+## You do not need to apply the patches
+
+Eight of the nine modified repositories are pinned at **our own forks**, so
+`git clone --recurse-submodules` already gives you the modified code. The patches are a *record*
+of what we changed and a fallback if you ever re-pin at upstream; they are **not** the delivery
+path, and `git apply` on a fresh clone will fail with *"patch does not apply"* for those eight
+because the changes are already there. That failure is expected and means nothing is wrong.
+
+The one exception is `BEHAVIOR-1K`, which is pinned at **upstream StanfordVL** because it is not
+ours to fork. Its single patched file adds a `TIAGO_MOMASPLAT_USD` override to
+`omnigibson/robots/tiago.py`, which is **inert unless you set that environment variable** — the
+head-camera offset it was written for is now handled by `head2_calib_deg` in the domain config.
+So a clone does not need it either. Apply it only if you have the camera-offset-baked USD:
 
 ```bash
-cd third_party/<repo> && git apply ../../patches/<repo>.patch
+cd third_party/BEHAVIOR-1K && git apply ../../patches/BEHAVIOR-1K.patch
 ```
+
+`python3 tools/check_release_committed.py` tells you whether a clone would match this tree.
 
 **After editing anything under `third_party/`, refresh the patches** — otherwise the release
 looks complete and reproduces none of your change:
@@ -152,8 +163,9 @@ and no hand-set gauge is needed.
 
 ---
 
-## When these become submodules
+## Why they are pinned at forks
 
-See [git-setup.md](git-setup.md). The short version: pinning submodules at the upstream commits
-**discards all 65 files**. Either carry the patches and apply them on checkout, or fork each
-repository and pin the fork.
+See [git-setup.md](git-setup.md). The short version: pinning submodules at the **upstream**
+commits silently discards all 65 files, so eight of the nine modified repositories are pinned at
+forks we own instead. That decision is why the patches above are a record rather than a step you
+have to run.

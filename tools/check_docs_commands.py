@@ -93,6 +93,56 @@ def stated_count():
     return w, (int(w) if w.isdigit() else NUMBER_WORDS.get(w.lower()))
 
 
+def _ground_truth_counts():
+    """Counts the docs make claims about, read from the repo rather than from prose."""
+    import glob
+    patches = len(glob.glob(os.path.join(HERE, "patches", "*.patch")))
+    gm = os.path.join(HERE, ".gitmodules")
+    subs = 0
+    if os.path.isfile(gm):
+        subs = len(re.findall(r"^\[submodule ",
+                              open(gm, encoding="utf-8", errors="replace").read(),
+                              re.M))
+    return {"patch files": patches, "submodules": subs, "patched repos": patches}
+
+
+# Prose claims about repo structure. Each is (regex, which ground-truth count it asserts).
+# Kept deliberately narrow: an ambiguous phrasing is worse than no check, because a false
+# positive trains you to ignore the checker.
+COUNT_CLAIMS = [
+    (r"\b([A-Za-z]+|\d+) patch files\b", "patch files"),
+    # Only a claim about the TOTAL -- "Four submodules are pinned to ..." is a subset and
+    # must not fire. Calibrated against AGENTS_REF.md, which contains both forms.
+    (r"(?:all|holds|has|with|its)\s+\*{0,2}([A-Za-z]+|\d+)\*{0,2}\s+submodules\b", "submodules"),
+    (r"patch check says OK for all ([A-Za-z]+|\d+)\s*\n?\s*repos", "patched repos"),
+    (r"We modified \*\*([A-Za-z]+|\d+)\*\* of them", "patched repos"),
+]
+
+
+def count_claims():
+    """Prose counts about the repo that disagree with the repo."""
+    truth = _ground_truth_counts()
+    out = []
+    for rel in doc_paths():
+        path = os.path.join(HERE, rel)
+        try:
+            text = open(path, encoding="utf-8", errors="replace").read()
+        except OSError:
+            continue
+        for pat, key in COUNT_CLAIMS:
+            for m in re.finditer(pat, text):
+                w = m.group(1)
+                n = int(w) if w.isdigit() else NUMBER_WORDS.get(w.lower())
+                if n is None or truth.get(key) is None:
+                    continue
+                if n != truth[key]:
+                    lineno = text.count("\n", 0, m.start()) + 1
+                    out.append((rel, lineno,
+                                f"says {w!r} {key}; the repo has {truth[key]}",
+                                "a count written out in prose rots -- update it or drop it"))
+    return out
+
+
 def parser_map():
     """``{command: set of accepted option strings}`` from the CLI's own parser."""
     from momasplat.cli import build_parser
@@ -242,12 +292,15 @@ def main():
                          f"the page opens with {written!r} commands; the CLI has {len(pm)}",
                          "a count written out in prose rots -- update it or drop it"))
 
+    problems.extend(count_claims())
+
     if not problems:
         print(f"every documented momasplat command is real "
               f"({seen} invocations across {len(doc_paths())} files, "
               f"{len(pm)} commands)")
         return 0
-    print(f"{len(problems)} documented command(s) the CLI does not accept:\n")
+    print(f"{len(problems)} problem(s) in the docs -- a command, flag or count that the repo "
+          f"does not back up:\n")
     for rel, lineno, what, detail in problems:
         print(f"  {rel}:{lineno}  {what}")
         print(f"      {detail}")

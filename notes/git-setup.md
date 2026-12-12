@@ -14,10 +14,11 @@ recipe for turning that into a real repository.
 
 ## The decision you have to make first
 
-> **DECIDED by the project owner, 2026-10-21: fork the third-party repositories.** We own the
-> forks, so the 68 modified files cannot be lost and a reader gets working code from one clone.
-> No git commands have been run for this yet — the repository is still a plain directory, by
-> request. Everything below is the recipe for when that happens.
+> **DECIDED by the project owner, 2026-10-21: fork the third-party repositories. DONE.** We own
+> the forks, so the 65 modified files cannot be lost and a reader gets working code from one
+> clone. The release is now a git repository with **twelve submodules**, eight of them our forks;
+> `git clone --recurse-submodules` was verified end to end on 2026-12-09, install and pipeline
+> both. Everything below is the recipe that was followed, kept because it is how to do it again.
 
 **Pinning submodules at the upstream commits silently discards all 65 of our modified files.**
 Many of them are the difference between a stage running and a stage not running at all — see
@@ -77,7 +78,7 @@ git push -u origin main
 
 That is **1.1 MB** -- everything except `third_party/`, which `.gitignore` already excludes
 while it holds symlinks. The push is the whole structure: the stage scripts, the CLI, every
-config, all ten patch files and the docs.
+config, all nine patch files and the docs.
 
 **Do not `git add third_party/`** while it holds symlinks — git would store the symlinks, not
 the code.

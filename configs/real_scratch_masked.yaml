@@ -22,16 +22,26 @@
 #   0.0436, 30 RANSAC inliers, and the aligned object is 6.561% of the scene (real_scratch
 #   6.284%) -- "a plausible size for a graspable object", which is the scale-free check.
 #
-# ★★★★★ AND IT DOES NOT FIX THE GHOST, WHICH IS WHY THIS CONFIG IS NOT THE ANSWER TO F2.
-#   LOOKED at the SCENE LAYER alone at f520 in both trees: the bottle-shaped ghost is STILL
-#   THERE. Measured inside the bottle's own footprint, mean |laplacian| of the scene layer is
-#   1.74 unmasked and **2.11 here** -- 1.21x MORE, not less. Verified it really was this splat
-#   (the run's config names this checkpoint and the two .ply files differ by md5).
-#   ⇒ The recorded mechanism was that COLMAP seeds points on the bottle and the loss mask then
-#     leaves them unsupervised. The seeding is now 0.00% and the ghost is unchanged, so the
-#     INIT was not the cause: gaussians migrate into that region during densification and the
-#     loss mask means nothing ever penalises them for being there.
-#   ⇒ Use this tree for a CLEAN RECONSTRUCTION, not as a ghost fix. See CLAUDE.md section 3b.
+# ★★★★★ IT REMOVES 75% OF THE GHOST AND DOES NOT FINISH IT OFF. A FAINT VEIL SURVIVES.
+#   LOOKED at the SCENE LAYER alone at f520 in both trees: a bottle-shaped artefact is still
+#   visible here. But MEASURE IT IN THE MODEL, not in the rendered texture -- splat every
+#   gaussian as a disc of radius f*s/z at its own opacity, accumulate per pixel inside the
+#   bottle's footprint, and split by DEPTH at 9.8 units (the bottle spans 7.05-10.29, the table
+#   under it is at 10.29):
+#         tree        ghost layer (depth<9.8)   table BEHIND it
+#         unmasked          0.315                    0.999
+#         THIS TREE         **0.080**                0.995
+#     i.e. the init mask cut the ghost's alpha **3.9x**; what is left is an 8% VEIL, not a
+#     bottle, which is why it reads as glassy rather than solid.
+#   ★ DO NOT JUDGE THIS WITH A TEXTURE METRIC. Mean |laplacian| in the footprint reads 1.74
+#     unmasked and 2.11 here, i.e. it ranks the two trees BACKWARDS -- a faint veil over
+#     well-reconstructed table ADDS edges where a solid wrong bottle REPLACES them.
+#   ⇒ The residual IS the loss mask: a region excluded from the loss is never penalised for
+#     accumulating geometry during densification. The remaining fix is a targeted prune --
+#     **85** gaussians (0.026% of the model) sit in the footprint above the table, against
+#     **4** in an equal-size patch of plain table, and the table behind them is solid at
+#     alpha 0.995, so removing them reveals table rather than a hole. See CLAUDE.md 3c.
+#   ⇒ Use this tree for a CLEAN RECONSTRUCTION; it is most of a ghost fix, not all of one.
 # ============================================================================================
 scene_checkpoint: ${root}/runs/scratch_real_masked/processed/gsplat_scene/checkpoint-50000
 scene_colmap_dir: ${root}/runs/scratch_real_masked/processed/scene_colmap/colmap

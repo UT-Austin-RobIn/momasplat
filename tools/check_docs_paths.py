@@ -65,6 +65,65 @@ def md_files():
     return [p for p in out if os.path.isfile(p)]
 
 
+LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+
+
+def _slug(heading):
+    """GitHub/mkdocs heading slug: lowercase, punctuation dropped, spaces to hyphens."""
+    t = heading.strip().lower()
+    t = re.sub(r"`|\*|_", "", t)
+    t = re.sub(r"[^\w\s-]", "", t, flags=re.UNICODE)
+    return re.sub(r"\s+", "-", t).strip("-")
+
+
+def _anchors(path):
+    out = set()
+    try:
+        text = open(path, encoding="utf-8", errors="replace").read()
+    except OSError:
+        return out
+    for m in re.finditer(r"^#{1,6}\s+(.+?)\s*#*$", text, re.M):
+        out.add(_slug(m.group(1)))
+    # explicit html anchors, e.g. <a name="x"> or <a id="x">
+    for m in re.finditer(r"<a\s+(?:name|id)=[\"\']([^\"\']+)", text):
+        out.add(m.group(1).lower())
+    return out
+
+
+def bad_anchors():
+    """Markdown links whose ``#fragment`` names no heading in the target page.
+
+    mkdocs only validates these when the site is BUILT, and the docs env is a throwaway
+    (env/requirements-docs.txt), so without this the check does not routinely run.
+    """
+    cache, out = {}, []
+    for path in md_files():
+        rel = os.path.relpath(path, HERE)
+        try:
+            text = open(path, encoding="utf-8", errors="replace").read()
+        except OSError:
+            continue
+        for m in LINK_RE.finditer(text):
+            href = m.group(1)
+            if "#" not in href or href.startswith(("http://", "https://", "mailto:")):
+                continue
+            target, frag = href.split("#", 1)
+            if not frag:
+                continue
+            tpath = path if not target else os.path.normpath(
+                os.path.join(os.path.dirname(path), target))
+            if not target and not os.path.isfile(tpath):
+                continue
+            if target and (not target.endswith(".md") or not os.path.isfile(tpath)):
+                continue  # non-md or missing file: that is check_docs_paths' other job
+            if tpath not in cache:
+                cache[tpath] = _anchors(tpath)
+            if frag.lower() not in cache[tpath]:
+                lineno = text.count("\n", 0, m.start()) + 1
+                out.append((rel, lineno, href))
+    return out
+
+
 def main():
     missing, checked = [], 0
     for path in md_files():
@@ -80,10 +139,19 @@ def main():
         if cand not in seen:
             seen.add(cand)
             uniq.append((rel, i, cand))
-    if not uniq:
-        print(f"every repository path the docs name exists "
+    anch = bad_anchors()
+
+    if not uniq and not anch:
+        print(f"every repository path the docs name exists, and every #anchor resolves "
               f"({checked} references across {len(md_files())} files)")
         return 0
+    if anch:
+        print(f"{len(anch)} markdown link(s) whose #anchor names no heading:\n")
+        for rel, i, href in anch:
+            print(f"  {rel}:{i}  {href}")
+        print()
+        if not uniq:
+            return 1
     print(f"{len(uniq)} path(s) the docs name and this checkout does not have:\n")
     for rel, i, cand in uniq:
         print(f"  {rel}:{i}  {cand}")
