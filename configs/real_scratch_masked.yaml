@@ -1,0 +1,52 @@
+# ============================================================================================
+# REAL, from scratch, with the F2 GHOST BOTTLE REMOVED FROM THE SCENE RECONSTRUCTION.
+# Built by configs/recon_scratch_real_masked.yaml -- the same images and camera as
+# real_scratch, with object masking ON in the scene COLMAP as the only variable.
+#
+#   MEASURED, projecting each model's own triangulated observations into 80 registered images:
+#       real_scratch (shipped)   25069 of 158131 observations land ON the object = 15.85%
+#                                against 3.16% of frame area -- 5.0x OVER-REPRESENTED
+#       THIS TREE                    0 of 140700                                 =  0.00%
+#   and registration did not suffer: 258 images registered in both.
+#   Cost: eval PSNR 22.920 against the unmasked tree's 23.299 (a retrain of the same data;
+#   the original run read 23.360, so run-to-run noise is ~0.06 dB and the 0.38 dB is real).
+#
+# ★★★★★ EVERY VALUE BELOW IS RE-DERIVED IN THIS TREE'S OWN GAUGE. The masked COLMAP is a NEW
+#   gauge -- 0.6954 deg of rotation and 0.11% of scale against real_scratch over their 258
+#   shared cameras -- which is small enough to look like rounding and is not: at the bottle's
+#   ~10-unit depth it is ~0.12 units, about the bottle's own width. So the scene poses, the
+#   6.3 object->scene Sim(3) and the object splat were ALL rebuilt here. Do not copy a value
+#   across from real_scratch, and do not swap only `scene_checkpoint` into that config.
+#
+#   This tree's own 6.3 bridge: mean camera-centre error 0.0795 (real_scratch 0.0932), median
+#   0.0436, 30 RANSAC inliers, and the aligned object is 6.561% of the scene (real_scratch
+#   6.284%) -- "a plausible size for a graspable object", which is the scale-free check.
+#
+# ★★★★★ AND IT DOES NOT FIX THE GHOST, WHICH IS WHY THIS CONFIG IS NOT THE ANSWER TO F2.
+#   LOOKED at the SCENE LAYER alone at f520 in both trees: the bottle-shaped ghost is STILL
+#   THERE. Measured inside the bottle's own footprint, mean |laplacian| of the scene layer is
+#   1.74 unmasked and **2.11 here** -- 1.21x MORE, not less. Verified it really was this splat
+#   (the run's config names this checkpoint and the two .ply files differ by md5).
+#   ⇒ The recorded mechanism was that COLMAP seeds points on the bottle and the loss mask then
+#     leaves them unsupervised. The seeding is now 0.00% and the ghost is unchanged, so the
+#     INIT was not the cause: gaussians migrate into that region during densification and the
+#     loss mask means nothing ever penalises them for being there.
+#   ⇒ Use this tree for a CLEAN RECONSTRUCTION, not as a ghost fix. See CLAUDE.md section 3b.
+# ============================================================================================
+scene_checkpoint: ${root}/runs/scratch_real_masked/processed/gsplat_scene/checkpoint-50000
+scene_colmap_dir: ${root}/runs/scratch_real_masked/processed/scene_colmap/colmap
+scene_images_dir: ${root}/runs/scratch_real/processed/shared_frames_merged
+scene_poses:      ${root}/runs/scratch_real_masked/processed/scene_poses_full_demo_59.npz
+object_sources:
+  - object_ckpt:     ${root}/runs/scratch_real_masked/processed/object_gsplat_results_iou_0.5_obj_0_/ckpts/ckpt_59999_rank0_supportscale.pt
+    object_data_dir: ${root}/runs/scratch_real_masked/processed/filtered_obj_0_all_0.5
+    object_poses:    ${root}/runs/obj_poses_anchorfree_real_scratch_masked_demo_59.npz
+h5_demo_dir:       ${root}/runs/scratch_real/raw
+source_h5_dir:     ${root}/runs/scratch_real/raw
+start_stop_json:   ${root}/runs/scratch_real/processed/global_start_end_frames.json
+ik_start_end_json: ${root}/runs/scratch_real/processed/start_end_frames.json
+intrinsics_json:   ${root}/runs/scratch_real/processed/intrinsics.json
+il_frames_dir:     ${root}/runs/scratch_real/processed/il_frames_padded
+sim3_json:         ${root}/runs/sim3_real_scratch_masked_demo_59.json
+default_demo: demo_59
+scene_units_per_metre: 16.97
