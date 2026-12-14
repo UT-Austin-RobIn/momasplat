@@ -69,6 +69,48 @@ def _interp(table, g, blend):
     return blend(table[lo], table[hi], u)
 
 
+# ── Geometric tolerances, in METRES ──────────────────────────────────────────────────────
+# A COLMAP gauge is arbitrary, so a tolerance written in SCENE UNITS is a different physical
+# distance in every reconstruction. The single `0.05` these replaced measured 0.29 cm on the
+# from-scratch real tree and 0.58 cm on the full sim tree -- a 2.0x spread with no cause but
+# the mapper's choice of scale, and unbounded on a capture whose gauge differs more.
+# Both are converted through the config's own `scene_units_per_metre`.
+RAY_INLIER_TOL_M = 0.005          # mask-ray triangulation: point-to-ray distance
+
+# Below this silhouette IoU against the RECORDED mask the placement is not worth generating
+# from. Cut between outcomes that were looked at: the catastrophic placements scored 0.005 /
+# 0.010 / 0.081 (a height solve that ran to a singularity), while every placement that was
+# merely POOR rather than broken scored 0.392 or better, and the shipped trees 0.729-0.899.
+PLACEMENT_IOU_WARN = 0.3
+SUPPORT_PLANE_TOL_M = 0.005       # support-plane RANSAC: point-to-plane distance
+
+# What the old constant meant on the trees it was calibrated against, kept so the fallback
+# below is a measured number rather than a guess.
+_LEGACY_TOL_UNITS = 0.05
+
+
+def _tol_units(cfg, tol_m, what):
+    """Convert a tolerance in metres into this reconstruction's scene units.
+
+    Args:
+        cfg: The resolved generation config.
+        tol_m: The tolerance in metres.
+        what: Name of the quantity, used only in the fallback message.
+
+    Returns:
+        float: The tolerance in scene units.
+    """
+    spm = cfg.get("scene_units_per_metre")
+    if spm:
+        return float(tol_m) * float(spm)
+    # Not silent: a reader whose config omits the scale should know the tolerance stopped
+    # being physical, because that is exactly how the gauge defect went unnoticed before.
+    print(f"[momasplat] {what}: this config carries no `scene_units_per_metre`, so the "
+          f"tolerance falls back to {_LEGACY_TOL_UNITS} SCENE UNITS, whose physical size "
+          f"depends on the gauge. Set the key to make it {tol_m * 100:.1f} cm.")
+    return _LEGACY_TOL_UNITS
+
+
 def _triangulate_from_approach(cfg, demo, scene, offset, g_lo, intr):
     """Object centre by mask-ray triangulation over the demo's driving approach (paper 6.3).
 
@@ -112,6 +154,7 @@ def _triangulate_from_approach(cfg, demo, scene, offset, g_lo, intr):
         v = Pt - O
         return np.linalg.norm(v - (v * D).sum(1)[:, None] * D, axis=1)
 
+    tol = _tol_units(cfg, RAY_INLIER_TOL_M, f"{demo} mask-ray triangulation")
     rng = np.random.default_rng(0)
     best = None
     for _ in range(400):
@@ -120,13 +163,13 @@ def _triangulate_from_approach(cfg, demo, scene, offset, g_lo, intr):
             Pt = solve(O[j], D[j])
         except np.linalg.LinAlgError:
             continue
-        c = int((rdist(Pt) < 0.05).sum())
+        c = int((rdist(Pt) < tol).sum())
         if best is None or c > best[0]:
             best = (c, Pt)
     if best is None:
         return None
     Pt = best[1]
-    I = rdist(Pt) < 0.05
+    I = rdist(Pt) < tol
     if I.sum() >= 3:
         Pt = solve(O[I], D[I])
     for _ in range(8):                       # IRLS, so a few bad masks cannot drag it
@@ -185,6 +228,7 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
     if len(Q) < 30:
         raise SystemExit(f"momasplat: only {len(Q)} scene points under {demo}'s object -- cannot "
                          "fit the support plane. The scene reconstruction is too sparse there.")
+    tol_plane = _tol_units(cfg, SUPPORT_PLANE_TOL_M, f"{demo} support plane")
     rng = np.random.default_rng(0)
     best_n, best = -1, None
     for _ in range(2000):
@@ -194,7 +238,7 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
         if nn < 1e-9:
             continue
         nv = nv / nn
-        inl = np.abs(Q @ nv + (-nv @ Q[i[0]])) < 0.05
+        inl = np.abs(Q @ nv + (-nv @ Q[i[0]])) < tol_plane
         if inl.sum() > best_n:
             best_n, best = int(inl.sum()), inl
     Qi = Q[best]
@@ -651,7 +695,7 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
     shift = shift + ba * e1 + bb * e2
     print(f"[momasplat] {demo}: placement IoU vs the RECORDED mask {bi:.3f} "
           f"(slide {ba:+.2f}, {bb:+.2f} of a +/-{span:.2f} unit box)")
-    if bi < 0.3:
+    if bi < PLACEMENT_IOU_WARN:
         print(f"[momasplat] WARNING: IoU {bi:.3f} is too low to trust. LOOK at the overlay "
               "before generating -- a bad placement produces no h5 at all, silently.")
 

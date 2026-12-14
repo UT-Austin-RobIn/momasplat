@@ -41,6 +41,11 @@ import os
 
 import numpy as np
 
+# Two FK camera positions closer together than this contribute no scale information -- the
+# ratio of their COLMAP separation to their metric separation is dominated by noise in the
+# denominator. In METRES, so it is independent of any reconstruction's gauge.
+MIN_FK_BASELINE_M = 0.05
+
 
 def _T_odom_base(base_row) -> np.ndarray:
     x, y, yaw = (float(base_row[0]), float(base_row[1]), float(base_row[2]))
@@ -87,7 +92,7 @@ def scene_scale_from_nav(colmap_model: str, h5_path: str, lo_global: int, offset
     P, H = np.array(pts_c), np.array(pts_h)
     r = [np.linalg.norm(P[i] - P[j]) / np.linalg.norm(H[i] - H[j])
          for i, j in combinations(range(len(P)), 2)
-         if np.linalg.norm(H[i] - H[j]) > 0.05]
+         if np.linalg.norm(H[i] - H[j]) > MIN_FK_BASELINE_M]
     return float(np.median(r)) if r else None
 
 

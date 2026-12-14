@@ -26,6 +26,30 @@ import numpy as np
 # poses that were looked at: good ones measure +4 to +6 px and broken ones -20 to -33.
 # MOMASPLAT_VERT_CUT loosens it, which is how the all-clear branch below gets exercised --
 # no run on this machine is clean enough to reach it otherwise.
+# ── Calibrated gates ─────────────────────────────────────────────────────────────────────
+# Every cut here was fixed against poses that were LOOKED AT, one known-good and one
+# known-bad, because a gate calibrated on only the broken case ships calling the good case
+# broken. The numbers beside each are the observations it was cut between.
+
+# Above this multiple of the ORIGIN pose's robot coverage every metric on this page goes
+# degenerate -- once the arm fills a fifth of the frame instead of a twelfth, every point is
+# near the robot and the gap cannot fail. Good poses measured 0.91 / 0.95 / 1.00x, broken
+# ones 1.68 / 2.21 / 2.72x, so `verify` refuses to judge rather than passing them.
+COVERAGE_DEGENERATE = 1.4
+
+# The object layer's brightness against the recording at the origin, as a ratio. Outside this
+# band the scene is not reproducing the capture at all -- which is how an opacity-collapsed
+# splat renders, and the geometric gates are blind to it.
+APPEARANCE_RATIO_LO, APPEARANCE_RATIO_HI = 0.6, 1.6
+
+# A novel pose rendering under this fraction of the origin's object pixels has lost the object
+# off-frame rather than placed it badly; the gap on a handful of surviving pixels is noise.
+OBJECT_PIXELS_MIN_FRAC = 0.55
+
+# Where in the episode to sample. Fractions, not frame numbers, so an episode of any length is
+# scored at the same points in the task: after the grasp, mid-carry, and near the release.
+SAMPLE_FRACS = [0.45, 0.65, 0.85]
+
 _VERT_CUT = float(os.environ.get("MOMASPLAT_VERT_CUT", "-12.0"))
 
 def _object_mask_from_layer(frames_pose_dir, frame_idx):
@@ -145,7 +169,7 @@ def run(run_dir: str) -> int:
     pose_dirs = [d for d in sorted(os.listdir(os.path.join(rr, demo)))
                  if os.path.isdir(os.path.join(rr, demo, d))]
     fr_root = os.path.join(run_dir, "frames", demo)
-    fracs = [0.45, 0.65, 0.85]
+    fracs = SAMPLE_FRACS
 
     results = []
     for h in h5s:
@@ -228,7 +252,7 @@ def run(run_dir: str) -> int:
         ratio = gm / rm if rm > 1e-6 else 0.0
         print(f"            appearance at the origin, over {n} frames: generated mean "
               f"{gm:.1f} vs recording {rm:.1f}  ({ratio:.2f}x),  mean|diff| {dm:.1f}")
-        if ratio < 0.6 or ratio > 1.6:
+        if ratio < APPEARANCE_RATIO_LO or ratio > APPEARANCE_RATIO_HI:
             print("            the origin does not look like the recording. At dx=dy=dyaw=0 it")
             print("               should reproduce it. A ratio far from 1 means the SCENE SPLAT is")
             print("               wrong, not the placement -- check the checkpoint's opacities")
@@ -256,7 +280,7 @@ def run(run_dir: str) -> int:
             v = ""
         elif abs(yaw) < 1e-6:
             v = "reference"
-        elif rel is not None and rel > 1.4:
+        elif rel is not None and rel > COVERAGE_DEGENERATE:
             v = "CANNOT JUDGE -- the arm fills the frame; look at it"
             degen += 1
         elif dy < _VERT_CUT:
@@ -279,7 +303,8 @@ def run(run_dir: str) -> int:
               "Good poses measure +4 to +6 px\n            here and broken ones -20 to -33; the "
               "unsigned gap does NOT separate them.")
     if degen:
-        print(f"\n[momasplat] {degen} pose(s) render the arm over {1.4:.1f}x as much of the frame "
+        print(f"\n[momasplat] {degen} pose(s) render the arm over {COVERAGE_DEGENERATE:.1f}x as much "
+              f"of the frame "
               "as the origin does.\n            The camera has moved INTO the arm, so the gap "
               "below is small for any object\n            position and this check cannot "
               "discriminate. Do NOT read those as passes.")
@@ -289,7 +314,7 @@ def run(run_dir: str) -> int:
     if ref is not None and origin:
         n0 = origin[0][2]
         for yaw, gap, npx, lab, _cov, _dy in results:
-            if abs(yaw) > 1e-6 and n0 and npx < 0.55 * n0:
+            if abs(yaw) > 1e-6 and n0 and npx < OBJECT_PIXELS_MIN_FRAC * n0:
                 print(f"\n[momasplat] NOTE: at {yaw:+.1f}° the object is only {100*npx/n0:.0f}% of "
                       "its origin size -- the arm may be occluding it. A hidden object scores a\n"
                       "            perfect gap, so look at this one before calling it good.")

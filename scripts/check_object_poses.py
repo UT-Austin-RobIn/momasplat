@@ -28,6 +28,13 @@ A healthy trajectory holds its IoU across the episode. Reading it:
     placement overlay and at `scene_up` before blaming the reconstruction.
   * dips only at the end                       -> normal: the gripper occludes the object.
 """
+# ── Verdict cuts, calibrated on renders that were LOOKED AT ──────────────────────────────
+# The separation is wide, which is what makes these usable: trajectories composed against the
+# wrong camera rendered 0.054 / 0.097 / 0.12, while every trajectory that tracked the object
+# rendered 0.42 or better (0.421 diffuse, 0.586, 0.689, 0.696, 0.792, 0.824, 0.858).
+TRACKS_OBJECT_MIN = 0.35      # below this the object is not on the recorded bottle at all
+TRACKS_TIGHTLY_MIN = 0.55     # between the two it lands on the bottle but not tightly
+
 import argparse
 import json
 import os
@@ -152,13 +159,13 @@ def main() -> int:
 
     mi, mdst = float(np.median(ious)), float(np.median(dists))
     print(f"\n[check] median IoU {mi:.3f}   median centroid offset {mdst:.1f} px")
-    if mi < 0.35:
+    if mi < TRACKS_OBJECT_MIN:
         print("[check] ★ THE OBJECT DOES NOT LAND ON THE RECORDED BOTTLE. Do not generate from "
               "this trajectory. If `object-poses` reported a GOOD placement IoU, the placement "
               "is fine and the trajectory is composed against the wrong camera -- re-run "
               "`object-poses` and check it prints which camera it used.")
         return 1
-    if mi < 0.55:
+    if mi < TRACKS_TIGHTLY_MIN:
         print("[check] the object lands on the bottle but not tightly; LOOK at a composited "
               "frame with the recorded mask drawn on it before shipping anything.")
     else:
