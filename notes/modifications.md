@@ -15,14 +15,13 @@ path, and `git apply` on a fresh clone will fail with *"patch does not apply"* f
 because the changes are already there. That failure is expected and means nothing is wrong.
 
 The one exception is `BEHAVIOR-1K`, which is pinned at **upstream StanfordVL** because it is not
-ours to fork. Its single patched file adds a `TIAGO_MOMASPLAT_USD` override to
-`omnigibson/robots/tiago.py`, which is **inert unless you set that environment variable** — the
-head-camera offset it was written for is now handled by `head2_calib_deg` in the domain config.
-So a clone does not need it either. Apply it only if you have the camera-offset-baked USD:
+ours to fork, so its change cannot travel with the submodule. **`install.py` applies that one for
+you** — `apply_upstream_patches()` loops over exactly that repo, skips a tree that is already
+patched, and prints which it did. You do not run `git apply` yourself for it either.
 
-```bash
-cd third_party/BEHAVIOR-1K && git apply ../../patches/BEHAVIOR-1K.patch
-```
+Its single patched file adds a `TIAGO_MOMASPLAT_USD` override to `omnigibson/robots/tiago.py`,
+which is inert unless you set that environment variable — the head-camera offset it was written
+for is now handled by `head2_calib_deg` in the domain config.
 
 `python3 tools/check_release_committed.py` tells you whether a clone would match this tree.
 
