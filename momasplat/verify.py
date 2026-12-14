@@ -147,6 +147,14 @@ The coherence check below asks only whether the rendered object sits on the rend
 
 
 def run(run_dir: str) -> int:
+    """Score a finished generation run's poses and print the three gates.
+
+    Args:
+        run_dir: The run directory.
+
+    Returns:
+        int: Process exit code.
+    """
     if not os.path.isdir(run_dir):
         raise SystemExit(f"momasplat: no such run directory: {run_dir}")
     h5s = sorted(glob.glob(os.path.join(run_dir, "h5_saved", "*.h5")))

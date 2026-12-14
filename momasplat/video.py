@@ -64,6 +64,14 @@ def h5_to_mp4(h5_path: str, out_path: str, fps: int = 30) -> str | None:
     An episode that is still being written cannot be opened, and the raw h5py error for that
     ("unable to lock file" / "bad object header version number") names neither the cause nor
     the cure. Say which it is and keep going with the other episodes.
+
+    Args:
+        h5_path: A generated episode.
+        out_path: Destination `.mp4`.
+        fps: Output frame rate.
+
+    Returns:
+        str | None: The path written, or None if unreadable.
     """
     import h5py
     try:
@@ -131,7 +139,16 @@ def _describe_pose(stem: str) -> str:
     return "NOVEL viewpoint -- " + ", ".join(bits)
 
 def run(run_dir: str, out_dir: str | None = None, fps: int = 30) -> int:
-    """Export every generated demo in a run directory."""
+    """Export every generated demo in a run directory.
+
+    Args:
+        run_dir: The run directory.
+        out_dir: Where to write; beside the run if omitted.
+        fps: Output frame rate.
+
+    Returns:
+        int: Process exit code.
+    """
     if not os.path.isdir(run_dir):
         raise SystemExit(f"momasplat: no such run directory: {run_dir}")
     h5s = sorted(glob.glob(os.path.join(run_dir, "h5_saved", "*.h5")))

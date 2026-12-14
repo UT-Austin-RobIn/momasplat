@@ -671,7 +671,16 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
 
 
 def build(cfg: dict, demo: str, out: str | None = None) -> str:
-    """Write anchor-free object poses for `demo`, reading every path from `cfg`."""
+    """Write anchor-free object poses for `demo`, reading every path from `cfg`.
+
+    Args:
+        cfg: The resolved generation config; every input path is read from it.
+        demo: Which demo to build the trajectory for.
+        out: Destination `.npz`; a default carrying domain and variant if omitted.
+
+    Returns:
+        str: Path to the written `.npz`.
+    """
     import cv2
     import pycolmap
 

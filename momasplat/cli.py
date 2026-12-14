@@ -388,6 +388,14 @@ def _uncovered(cfg) -> str | None:
 
 
 def yaml_val(v: str):
+    """Parse one `--set` value as YAML, falling back to the literal string.
+
+    Args:
+        v: The value exactly as typed on the command line.
+
+    Returns:
+        The parsed value, or the original string if it is not valid YAML.
+    """
     import yaml
     return yaml.safe_load(v)
 
@@ -1099,6 +1107,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv=None):
+    """Parse the command line and dispatch to a subcommand.
+
+    Args:
+        argv: Argument list; defaults to `sys.argv[1:]`.
+
+    Returns:
+        int: Process exit code.
+    """
     p = build_parser()
 
     if not (argv if argv is not None else sys.argv[1:]):

@@ -113,6 +113,18 @@ def _nav_blocks(processed: str, raw: str, meta: dict) -> dict:
 
 def derive(colmap_dir: str, processed: str, raw: str, meta: dict,
            min_cameras: int = 50) -> dict:
+    """Derive the scene vertical and metric scale from the navigation cameras.
+
+    Args:
+        colmap_dir: The scene COLMAP directory.
+        processed: The tree's processed directory.
+        raw: The tree's raw `.h5` directory.
+        meta: Parsed `metadata.json`, used to find the nav clips.
+        min_cameras: Refuse below this many usable nav cameras.
+
+    Returns:
+        dict: `scene_up` and `scene_units_per_metre`.
+    """
     import h5py
     import pycolmap
 

@@ -62,6 +62,16 @@ def scene_scale_from_nav(colmap_model: str, h5_path: str, lo_global: int, offset
 
     Non-circular: it compares the SfM camera centres with the camera position the robot's own
     joint angles imply, and uses pairwise distances so no rotation needs to be fitted.
+
+    Args:
+        colmap_model: Path to the scene COLMAP model.
+        h5_path: The navigation demo's `.h5`.
+        lo_global: First global frame of the demo's navigation interval.
+        offset: Subtract this from a global frame index to get a local one.
+        head_fk: The head forward-kinematics module.
+
+    Returns:
+        float | None: COLMAP units per metre, or None if too few cameras registered.
     """
     import h5py
     import pycolmap
@@ -98,7 +108,20 @@ def scene_scale_from_nav(colmap_model: str, h5_path: str, lo_global: int, offset
 
 def build(camtoworld: np.ndarray, base_row, head_1: float, head_2: float, torso: float,
           scale: float, head_fk) -> dict:
-    """Return the odometry -> COLMAP Sim(3) in the format sim3_io.Sim3 reads."""
+    """Return the odometry -> COLMAP Sim(3) in the format sim3_io.Sim3 reads.
+
+    Args:
+        camtoworld: The registered scene camera pose for the anchor frame.
+        base_row: `obs/base` at the anchor frame.
+        head_1: Head pan, radians.
+        head_2: Head tilt, radians.
+        torso: Torso lift, metres.
+        scale: Scene units per metre.
+        head_fk: The head forward-kinematics module.
+
+    Returns:
+        dict: The odometry -> COLMAP Sim(3), in the shape `sim3_io.Sim3` reads.
+    """
     A = np.asarray(camtoworld, dtype=np.float64)          # cam -> colmap, COLMAP units
     B = np.linalg.inv(_T_odom_base(base_row) @ head_fk(head_1, head_2, torso))  # odom -> cam, m
     R = A[:3, :3] @ B[:3, :3]
@@ -119,6 +142,14 @@ def verify(sim3: dict, centroid_world, eef_world) -> float:
     This is the honest check: the object should be where the hand is when it is being held.
     It uses arm_fk's EEF, not `obs/left` -- measured, those differ by 0.216 m, which is
     TOOL_TO_EEF_TRANSLATION exactly, because `obs/left` is the TOOL frame.
+
+    Args:
+        sim3: The transform returned by `build`.
+        centroid_world: Object centroid in COLMAP units.
+        eef_world: The arm's end effector in odometry metres.
+
+    Returns:
+        float: Distance in metres. Compare against `cli.BRIDGE_PLAUSIBLE_M`.
     """
     return float(np.linalg.norm(to_sim(sim3, centroid_world) - np.asarray(eef_world)))
 

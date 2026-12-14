@@ -48,6 +48,14 @@ def load(domain: str) -> dict:
     # Accept the config's own stem as well as the short name: the files are called
     # `recon_sim.yaml`, so `--domain recon_sim` is a reasonable thing to type and used to build
     # `recon_recon_sim.yaml`.
+    """Resolve a reconstruction config by domain name.
+
+    Args:
+        domain: The `recon_<domain>.yaml` to load, without the prefix.
+
+    Returns:
+        dict: The resolved reconstruction config.
+    """
     if domain.startswith("recon_"):
         domain = domain[len("recon_"):]
     path = os.path.join(CONFIGS, f"recon_{domain}.yaml")
@@ -184,7 +192,16 @@ def _write(path: str, body: dict) -> str:
 
 
 def step_config(cfg: dict, step: str, out_dir: str) -> str:
-    """Emit the per-step YAML in the shape that step's script actually reads."""
+    """Emit the per-step YAML in the shape that step's script actually reads.
+
+    Args:
+        cfg: The resolved reconstruction config.
+        step: Which stage the YAML is for.
+        out_dir: Where to write it.
+
+    Returns:
+        str: The path written.
+    """
     E, P = cfg["env_name"], cfg["paths"]
     if step in ("segment", "track"):
         params = dict(cfg["segment"])
@@ -774,6 +791,19 @@ def _object_failure_hint(cfg: dict, domain: str) -> None:
 
 def run(domain: str, step: str, dry: bool = False, gpu: str | None = None,
         assume_verified: bool = False, force: bool = False) -> int:
+    """Run one reconstruction stage, or every stage in order.
+
+    Args:
+        domain: The `recon_<domain>.yaml` to use.
+        step: Stage name, or `all`.
+        dry: Print the commands and run none of them.
+        gpu: CUDA device index to pin the stage to.
+        assume_verified: Walk through the segmentation check instead of stopping at it.
+        force: Clear the stage's outputs before re-running.
+
+    Returns:
+        int: Process exit code.
+    """
     cfg = load(domain)
     cfg["_config_name"] = domain
     if gpu:

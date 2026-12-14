@@ -169,6 +169,9 @@ def resolve(recon: dict, demo: str, variant: str) -> tuple:
 def derive_gauge(recon: dict):
     """Derive ``scene_up`` and ``scene_units_per_metre``, or explain why not.
 
+    Args:
+        recon: The resolved reconstruction config for the tree.
+
     Returns:
         ``(values_dict, note)``. The dict is empty when the estimator refused, which it does
         when the navigation camera cloud is not planar -- usually a wrong COLMAP camera.
@@ -203,7 +206,17 @@ def derive_gauge(recon: dict):
 
 
 def render(vals: dict, recon_name: str, demo: str, gauge_note: str) -> str:
-    """Format the config file."""
+    """Format the config file.
+
+    Args:
+        vals: Resolved paths and derived gauge values.
+        recon_name: Name of the reconstruction config this tree was built by.
+        demo: The demo the config is written for.
+        gauge_note: One line on where `scene_up` came from.
+
+    Returns:
+        str: The config file's full text.
+    """
     L = [f"# Generation config for the tree built by configs/recon_{recon_name}.yaml.",
          "# Written by `momasplat new-variant`. Paths use ${root} so this stays portable.",
          "#",

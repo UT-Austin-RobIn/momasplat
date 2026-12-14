@@ -46,6 +46,12 @@ def find_conda(configured=None) -> str:
     configured value is only a hint: it wins if it exists, otherwise $CONDA_EXE, then PATH, then
     the usual install locations. Generation used the configured value directly and failed with a
     bare "no such file" on any machine but ours; reconstruction already resolved it.
+
+    Args:
+        configured: An explicit path from the config, if one was given.
+
+    Returns:
+        str: Path to the conda binary.
     """
     import shutil
     prefix = os.environ.get("CONDA_PREFIX")
@@ -155,6 +161,15 @@ def load(domain: str, overrides: dict | None = None, run_name: str | None = None
     A variant is the same domain against different artefacts: `--variant real_scratch` points
     the real domain at what a from-scratch `reconstruct` run produced. It is a third merge
     layer, not a third domain -- every domain difference still lives in real.yaml / sim.yaml.
+
+    Args:
+        domain: `sim` or `real` -- the capture type, not the reconstruction.
+        overrides: Key/value pairs from `--set`, applied last.
+        run_name: Output directory name; derived from domain, variant and demo if omitted.
+        variant: Name of a variant config layered over the domain.
+
+    Returns:
+        dict: The fully resolved config.
     """
     if domain not in ("sim", "real"):
         # The likely mistake is naming a variant or a reconstruction config here, and a bare
@@ -230,6 +245,14 @@ def load(domain: str, overrides: dict | None = None, run_name: str | None = None
 
 
 def write(cfg: dict) -> str:
+    """Write the resolved config beside the run's outputs, so a finished run records what produced it.
+
+    Args:
+        cfg: The resolved config.
+
+    Returns:
+        str: The path written.
+    """
     os.makedirs(cfg["out_dir"], exist_ok=True)
     path = cfg["ik_unified_config"]
     with open(path, "w") as f:

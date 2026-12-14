@@ -18,6 +18,14 @@ def _demo_dirs(run: str, sub: str):
 
 
 def summarise(run: str) -> dict:
+    """Read a generation run's state off disk.
+
+    Args:
+        run: The run directory.
+
+    Returns:
+        dict: Per-pose counts, rejections and written episodes.
+    """
     out = {"run": os.path.basename(run), "path": run, "stages": {}}
 
     # 1. sampler — did it draw anything at all, and were poses accepted?
@@ -136,7 +144,16 @@ def summarise(run: str) -> dict:
 
 
 def contact_sheet(run: str, dst: str, n: int = 6) -> str | None:
-    """Grid of evenly spaced frames from the newest video, so the run can be eyeballed mid-flight."""
+    """Grid of evenly spaced frames from the newest video, so the run can be eyeballed mid-flight.
+
+    Args:
+        run: The run directory.
+        dst: Where to write the sheet.
+        n: How many frames to sample.
+
+    Returns:
+        str | None: The path written, or None if no video yet.
+    """
     import cv2, numpy as np
     vids = sorted(glob.glob(os.path.join(run, "videos", "*", "*.mp4")), key=os.path.getmtime)
     if not vids:
@@ -189,6 +206,12 @@ def summarise_recon(cfg: dict) -> dict:
     different layout and different scene-pose names, all of which read as failures here and
     none of which is one. The provenance stamp the in-place guard writes tells the two cases
     apart, so the report leads with it and withholds the verdicts.
+
+    Args:
+        cfg: The resolved reconstruction config.
+
+    Returns:
+        dict: What each stage has produced, per stage.
     """
     inp = cfg["input_dir"]
     colmap = os.path.join(cfg["scene"]["colmap_dir"], "colmap")
@@ -272,6 +295,14 @@ def summarise_recon(cfg: dict) -> dict:
 
 
 def render_recon(s: dict) -> None:
+    """Print a reconstruction summary as a table.
+
+    Args:
+        s: The dict from `summarise_recon`.
+
+    Returns:
+        None.
+    """
     S = s["stages"]
     print(f"\n  reconstruction  {s['input_dir']}")
     if not s.get("ours"):
