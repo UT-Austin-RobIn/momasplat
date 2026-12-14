@@ -227,7 +227,29 @@ def import_checks():
     return fails
 
 
+def _refuse_wrong_environment() -> None:
+    """Stop if this interpreter is not the environment the pipeline runs in.
+
+    Every module here is resolved against ``sys.prefix``, so running the checker outside the
+    pipeline's environment reports every third-party import as missing -- 47 false failures that
+    read exactly like a broken install. The docs tell a reader to run `python3 tools/...`, which
+    is correct once `conda activate` has run and silently wrong before it.
+    """
+    want = os.environ.get("MOMASPLAT_ENV", "momasplat_gen")
+    have = os.path.basename(sys.prefix.rstrip("/"))
+    if have == want or "--any-env" in sys.argv:
+        return
+    print(f"This interpreter is {sys.prefix}, not the '{want}' environment.")
+    print("Everything the pipeline imports would be reported missing. Run it there instead:\n")
+    print(f"    conda activate {want}")
+    print("    python3 tools/check_missing_deps.py\n")
+    print("Checking a different environment on purpose? Name it, or pass --any-env:\n")
+    print(f"    MOMASPLAT_ENV={have} python3 tools/check_missing_deps.py")
+    raise SystemExit(2)
+
+
 def main():
+    _refuse_wrong_environment()
     queue = seed_files()
     seen = set(queue)
     external = {}          # top-level name -> importing files

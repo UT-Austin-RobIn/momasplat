@@ -93,9 +93,25 @@ comes back True. `install.py` refuses to build anything on a torch it was not pi
 names that flag when it does, so a skipped pin costs you a message and one command, not a
 reinstall.
 
-!!! note "Using BEHAVIOR-1K's own environment instead"
-    `./setup.sh --new-env ...` creates one called `behavior`. Set `MOMASPLAT_ENV=behavior` and
-    everything here uses it.
+!!! warning "Do not use `setup.sh --new-env`"
+    BEHAVIOR-1K's own README offers `./setup.sh --new-env`, which creates an environment called
+    `behavior`. **It does not work** — measured 2026-12-14, and it fails in a way that looks like
+    a PyTorch outage rather than an environment problem:
+
+    ```
+    ERROR: Could not find a version that satisfies the requirement torch==2.6.0
+           (from versions: 2.4.0+cu124, 2.4.1+cu124)
+    ```
+
+    `--new-env` runs `conda create -n behavior python=3.10`, which installs **no pip**, so the
+    script's `pip install` lines fall through to your system pip and install BEHAVIOR-1K into the
+    system Python instead. 2.4.0 and 2.4.1 are simply the newest cu124 wheels built for that
+    older interpreter. Create the environment yourself as in step 2 above — the `pip` in that
+    `conda create` line is exactly what avoids this.
+
+!!! note "Using an environment with a different name"
+    Nothing here hardcodes `momasplat_gen`. Set `MOMASPLAT_ENV=<name>` and every command uses
+    that environment; if the name does not exist, `momasplat` says so and lists the ones that do.
 
 ## 3. Install MoMaSplat
 

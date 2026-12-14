@@ -31,6 +31,15 @@ explicitly — passing these flags *is* accepting those terms, so read them firs
     --accept-conda-tos --accept-nvidia-eula --accept-dataset-tos
 ```
 
+### `setup.sh` says torch 2.6.0 does not exist, offering only 2.4.0 and 2.4.1
+
+You used `./setup.sh --new-env`. Do not — see the warning in
+[step 2](install.md#2-install-the-simulator). That flag creates its environment without `pip`, so
+every `pip install` in the script targets your **system** Python, and 2.4.x is the newest cu124
+wheel built for it. The versions pip offers you name the interpreter it is installing into.
+
+Delete the half-built environment (`conda env remove -n behavior`) and follow step 2 as written.
+
 ### After BEHAVIOR-1K, `torch.cuda.is_available()` is False
 You skipped the pin in [step 2](install.md#2-install-the-simulator). `setup.sh` installs its own
 pinned torch only under `--new-env`, so an environment you made yourself ends up on whatever

@@ -22,9 +22,25 @@ GPU-hungry half — has no Isaac dependency at all. Only the final generation st
 | **generation** | `scripts/generate.py` | **yes** |
 | verify / export | `scripts/verify.py`, `scripts/export_video.py` | no |
 
-Verified by inspection: `omnigibson` is imported in exactly one place in the whole pipeline,
-`3dmoma-action-generation/ik_pipeline.py`, which is the inverse-kinematics step inside
-generation. Nothing in reconstruction touches it.
+Verified 2026-12-14 by walking imports transitively from the script each stage actually
+launches, which is the only way to settle it -- the stages are dispatched as SUBPROCESSES, so
+following imports from `scripts/*.py` reaches nothing and would wrongly clear generation too:
+
+| script the stage launches | reaches `omnigibson`? |
+|---|---|
+| `run_segmentation_parallel.py` | no |
+| `run_scene_gsplat_with_gsam.py` | no |
+| `run_object_gsplat.py` | no |
+| `estimate_sim3_from_cameras.py` | no |
+| `render_cam_delta_nvs.py` | **no** -- it dispatches the IK as a subprocess |
+| `sample_and_ik_unified.py` | **yes**, via `local_og_session.py` |
+| `ik_pipeline.py` | **yes**, directly |
+
+So Isaac is reached from the inverse-kinematics path and nowhere else. Note that `omnigibson`
+is imported in **17 files** of `3dmoma-action-generation`, not one -- the rest are test, RPC and
+alternate-entry scripts that no documented stage runs, plus the helpers the two above pull in
+(`pose_utils`, `omnigibson_local_utils`, `local_transform_utils`). A grep alone will mislead
+you; the import graph from the launched script is what decides.
 
 So a no-Isaac machine can take a raw capture all the way to a finished scene splat, object
 model, bridge and object trajectory. You then move those artefacts to an Isaac-capable machine
