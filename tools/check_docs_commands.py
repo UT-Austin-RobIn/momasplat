@@ -160,6 +160,38 @@ def parser_map():
     return out
 
 
+def derived_flags():
+    """``{command: {flag: help}}`` for flags the CLI works out for itself.
+
+    A flag whose own ``--help`` says it is derived, or names a default, does not have to be
+    typed -- so a page that shows it with a `<placeholder>` is asking the reader for a number
+    the tool already has, and worse, for one they have no way to produce. That is exactly how
+    `bridge --offset <N> --scale <u/m>` survived in five files after the tool stopped needing
+    either: fixing one page does not grep the others, and a checker does.
+
+    Read off the parser rather than a list here, so a flag that GAINS a derivation is covered
+    without anyone remembering to add it.
+
+    Returns:
+        Mapping of command name to its derived flags and their help strings.
+    """
+    from momasplat.cli import build_parser
+
+    p = build_parser()
+    subs = [a for a in p._actions if getattr(a, "choices", None)]
+    out = {}
+    for name, sp in subs[0].choices.items():
+        got = {}
+        for act in sp._actions:
+            h = (act.help or "").lower()
+            if "derived from" in h or "default:" in h:
+                for o in act.option_strings:
+                    got[o] = act.help
+        if got:
+            out[name] = got
+    return out
+
+
 def installer_flags() -> set:
     """Every option string `install.py` accepts, parsed out of its `add_argument` calls.
 
@@ -221,7 +253,12 @@ def invocations(path):
             continue
         rest = m.group(1)
         # Drop shell noise: comments, pipes, redirects, continuations.
-        rest = re.split(r"\s+#|\||>|&&", rest)[0].replace("\\", " ").strip()
+        # ★ A REDIRECT'S `>` FOLLOWS WHITESPACE; A PLACEHOLDER'S DOES NOT. Splitting on a bare
+        # `>` truncated every line at its first `<placeholder>`, which is most of them -- so
+        # this tool's own flag check stopped before the rest of the line and reported a healthy
+        # invocation count while seeing only part of each one. `--run <run_name> --bogus-flag`
+        # passed. Require the `>` to be preceded by whitespace (optionally after an fd number).
+        rest = re.split(r"\s+#|\||\s+\d?>>?|&&", rest)[0].replace("\\", " ").strip()
         toks = rest.split()
         if not toks:
             continue
@@ -269,6 +306,19 @@ def main():
                 problems.append((rel, lineno,
                                  f"`momasplat {cmd} --domain {d}` -- domain is 'sim' or 'real'",
                                  "a reconstruction config or your own tree goes in --variant"))
+    # A placeholder for a flag the tool derives. See derived_flags().
+    df = derived_flags()
+    for path in doc_paths():
+        rel = os.path.relpath(path, HERE)
+        for lineno, cmd, flags, vals in invocations(path):
+            for f, v in vals.items():
+                if f in df.get(cmd, {}) and PLACEHOLDER.match(v):
+                    problems.append(
+                        (rel, lineno,
+                         f"`momasplat {cmd} {f} {v}` asks for a value the tool derives",
+                         f"its help reads: {df[cmd][f]!r} -- drop the flag, or show a real "
+                         "value if the page is about overriding it"))
+
     iflags = installer_flags()
     if not iflags:
         problems.append((INSTALLER_SRC, 0, "no install.py flags found to check against",
