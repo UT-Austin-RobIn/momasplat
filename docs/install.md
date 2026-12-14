@@ -176,7 +176,7 @@ Then run one small thing end to end before trusting a batch — a few demos thro
 
 Every config inherits one `root:` — the directory holding captures and run outputs. It is the
 only value that cannot be right on two different machines, so set it once rather than editing
-eleven YAML files:
+every config that carries one:
 
 ```bash
 export MOMASPLAT_ROOT=/path/to/your/data
