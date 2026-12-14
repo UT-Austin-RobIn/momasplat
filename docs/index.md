@@ -29,7 +29,7 @@ interaction, not just a static background.
     the measurement that settled it — deliberately kept out of these pages, because it is only
     useful once something has gone wrong.
 
-## Key Features
+## Key features
 
 - **One pipeline, both domains.** Simulated and real captures run the same stages with the same
   commands; only the configuration differs.
