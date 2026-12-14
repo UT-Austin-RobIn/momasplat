@@ -67,8 +67,10 @@ capture, which is what the from-scratch Steps 1–3 produce.
 **This is now a command**, because the transform it needs was never produced by any stage:
 
 ```bash
-python scripts/fit_bridge.py --domain real --demo demo_59 --offset 22821 --scale 9.71
-#  -> CHECK: back-projected centroid is 0.183 m from the arm's eef (plausible)
+momasplat bridge --domain real --demo demo_59
+#  -> --offset derived as 22821 (= global_start_end_frames[demo_59][2] 23203 - man_start_index 382)
+#  -> --scale taken from the config's scene_units_per_metre (9.71 units/m)
+#  -> CHECK: the object comes within 0.120 m of the arm's eef, 0.689 m from the base
 ```
 
 > ⚠ Two different Sim(3)s exist here and they are easy to confuse. `reconstruct --step object`
@@ -77,10 +79,15 @@ python scripts/fit_bridge.py --domain real --demo demo_59 --offset 22821 --scale
 > scene and which **no stage ever produced**; on the real capture it was hand-made in September.
 > `bridge` derives it from one registered scene camera plus head FK.
 
-> ⚠ `--offset` must be supplied. Three ways of deriving it automatically were tried and
-> measured wrong (see `momasplat/bridge.py`), and getting it wrong is *silent*. Find it by
-> comparing `rendered_robot/<demo>/<pose>/` filenames (local) with the scene-pose npz's
-> `frame_indices` (global).
+> ⚠ `--offset` is DERIVED now, and the old warning that it must be supplied by hand is
+> withdrawn. Three derivations were tried and measured wrong on 2026-10-19 -- one of them
+> `demo_start - man_start_index`, which fitted demo_59 and nothing else. The formula that
+> generalises reads index **[2]** of the demo's entry, not `demo_start`:
+> `global_start_end_frames[<demo>][2] - man_start_index`. VERIFIED ON ALL THREE TREES, each
+> against its own image-matched truth: **624** (sim demo_8), **664** (real_scratch demo_59) and
+> **22821** (the LIVE real tree -- the value originally found by hand-matching
+> `rendered_robot/<demo>/<pose>/` filenames against the scene-pose npz's `frame_indices`).
+> Pass `--offset` only to override a measurement of your own; a wrong value is still *silent*.
 
 **The underlying reconstruction** does not need VGGT or a cross-demo Sim(3), and it is the
 cross-check to use on any bridge you fit.
