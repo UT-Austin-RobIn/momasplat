@@ -32,9 +32,11 @@ explicitly — passing these flags *is* accepting those terms, so read them firs
 ```
 
 ### After BEHAVIOR-1K, `torch.cuda.is_available()` is False
-Expected — see [Install](install.md#expect-the-wrong-torch-and-fix-it). `setup.sh` installs the
+You skipped the pin in [step 2](install.md#2-install-the-simulator). `setup.sh` installs its own
 pinned torch only under `--new-env`, so an environment you made yourself ends up on whatever
-`isaacsim` resolves (measured: 2.14.1+cu130, whose wheels cannot drive CUDA 12.x).
+`isaacsim` resolves (measured on four clean runs: 2.14.1+cu130, whose wheels cannot drive
+CUDA 12.x). Installing `torch==2.6.0+cu124` *before* `setup.sh` avoids this entirely — measured:
+the pin survives that script untouched.
 
 ```bash
 python install.py --fix-torch

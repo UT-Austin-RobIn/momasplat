@@ -37,19 +37,23 @@ BEHAVIOR-1K's own script and the rest with `install.py`:
 
 ```bash
 conda create -n momasplat_gen python=3.10 pip setuptools -c conda-forge -y && conda activate momasplat_gen
+
+# Pin torch BEFORE the simulator installs -- setup.sh leaves it alone, and skipping this is
+# what leaves you on a torch that cannot see the GPU.
+python -m pip install torch==2.6.0+cu124 torchvision==0.21.0+cu124 \
+    --index-url https://download.pytorch.org/whl/cu124
+
 (cd third_party/BEHAVIOR-1K && ./setup.sh --omnigibson --bddl --dataset --cuda-version 12.4)
 
-python install.py --dry-run      # every command, run none of them. On a fresh environment
-                                 # this REFUSES first and explains the torch pin -- expected,
-                                 # not a failure; the next line is the fix it names.
-python install.py --fix-torch    # drop --fix-torch if torch is already 2.6.0+cu124
+python install.py --dry-run      # every command, run none of them
+python install.py
 momasplat check                  # what is missing, and what for
 ```
 
-`--fix-torch` is needed almost every time: BEHAVIOR-1K installs the pinned
-`torch==2.6.0+cu124` only under `--new-env`, so an environment you created yourself ends up on
-whatever `isaacsim` resolves — measured at 2.14.1+cu130, with `torch.cuda.is_available()`
-False. `install.py` refuses to build against it and that flag puts the pin back.
+Pinning torch first is what makes `--fix-torch` unnecessary. Measured on four clean
+runs: skip it and `setup.sh` leaves torch at 2.14.1+cu130 with CUDA unavailable, because its
+own pin only applies under `--new-env`. Install the pin first and that script leaves it
+untouched; `install.py --fix-torch` is the repair if you skipped it.
 
 **[Full instructions →](https://arnavbalaji.github.io/momasplat/install/)** ·
 [Quickstart](https://arnavbalaji.github.io/momasplat/quickstart/) ·

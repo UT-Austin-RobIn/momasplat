@@ -50,6 +50,11 @@ environment yourself so it has the name the rest of this uses, then let that scr
 conda create -n momasplat_gen python=3.10 pip setuptools -c conda-forge -y
 conda activate momasplat_gen
 
+# Pin torch BEFORE the simulator installs. isaacsim asks only for torch>=2.5.1 and accepts
+# 2.6.0, so setup.sh leaves this alone -- measured, and it saves you the repair below.
+python -m pip install torch==2.6.0+cu124 torchvision==0.21.0+cu124 \
+    --index-url https://download.pytorch.org/whl/cu124
+
 cd third_party/BEHAVIOR-1K
 ./setup.sh --omnigibson --bddl --dataset --cuda-version 12.4
 cd ../..
@@ -65,30 +70,28 @@ cd ../..
 Tiago robot assets, which generation renders. Add `--accept-conda-tos --accept-nvidia-eula
 --accept-dataset-tos` to run it unattended; see `./setup.sh --help` for the rest.
 
-### Expect the wrong torch, and fix it
-
-`setup.sh` exits 0 and leaves **the wrong torch behind** — not sometimes, every time you follow
-the order above. Its pinned `torch==2.6.0+cu124` sits inside `if [ "$NEW_ENV" = true ]`, so you
-get it only by letting that script create its own environment. You made yours, so that step is
-skipped and `isaacsim` — which asks for nothing more specific than `torch>=2.5.1` — pulls the
-newest torch there is. Measured on a clean run of exactly these commands: **2.14.1+cu130, with
-`torch.cuda.is_available()` False**, because cu130 wheels cannot drive a CUDA 12.x installation.
+### Check torch survived, and repair it if you skipped the pin
 
 ```bash
 python -c "import omnigibson, torch; print(torch.__version__, torch.cuda.is_available())"
-# expect 2.6.0+cu124 True. If not:
+# expect 2.6.0+cu124 True
+```
+
+With the pin above in place this passes and there is nothing to do. **Without it, `setup.sh`
+exits 0 and leaves the wrong torch behind — not sometimes, every time.** Its own
+`torch==2.6.0+cu124` sits inside `if [ "$NEW_ENV" = true ]`, so you get it only by letting that
+script create its own environment; in one you made yourself that step is skipped and `isaacsim`
+pulls the newest torch there is. Measured on four separate clean runs: **2.14.1+cu130, with
+`torch.cuda.is_available()` False**, because cu130 wheels cannot drive a CUDA 12.x installation.
+
+```bash
 python install.py --fix-torch        # installs the pin, then carries on
 ```
 
-Fixing it *after* Isaac is installed is safe — verified: `omnigibson` still imports and CUDA
-comes back True. `install.py` refuses to build anything on a torch it was not pinned against,
-and names that flag when it does. By hand works just as well, in either order — `isaacsim`
-accepts 2.6.0, so installing the pin *before* `setup.sh` means pip leaves it alone:
-
-```bash
-python -m pip install torch==2.6.0+cu124 torchvision==0.21.0+cu124 \
-    --index-url https://download.pytorch.org/whl/cu124
-```
+Repairing it *after* Isaac is installed is safe — verified: `omnigibson` still imports and CUDA
+comes back True. `install.py` refuses to build anything on a torch it was not pinned against, and
+names that flag when it does, so a skipped pin costs you a message and one command, not a
+reinstall.
 
 !!! note "Using BEHAVIOR-1K's own environment instead"
     `./setup.sh --new-env ...` creates one called `behavior`. Set `MOMASPLAT_ENV=behavior` and
