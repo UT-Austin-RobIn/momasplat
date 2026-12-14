@@ -116,6 +116,20 @@ def _env(cfg: dict) -> dict:
         if _k and all(_x in _k for _x in ("fx", "fy", "cx", "cy")):
             e["COLMAP_CAM_PARAMS"] = (f"{float(_k['fx'])}, {float(_k['fy'])}, "
                                       f"{float(_k['cx'])}, {float(_k['cy'])}")
+        else:
+            # Not silent. reconstruct_sparse.sh falls back to a hardcoded
+            # "1507.21, 1508.42, 960, 540" -- ONE capture's camera -- and prints nothing, so
+            # without this a reader starts an 8-hour COLMAP against the wrong focal and only
+            # finds out from the splat. A 3.1% focal error cost this project 4.9 dB of scene
+            # quality and 16 hours of training time once already.
+            print("[momasplat] WARNING: cannot derive this capture's camera -- the config has "
+                  "no `intrinsics` block and")
+            print(f"[momasplat]   {cfg.get('intrinsics_json')} could not be read. COLMAP will "
+                  "use its built-in default,")
+            print("[momasplat]   which is one specific robot's camera and is almost certainly "
+                  "not yours. Set the")
+            print("[momasplat]   `intrinsics` block, or export COLMAP_CAM_PARAMS=\"fx, fy, cx, "
+                  "cy\" yourself.")
     if os.environ.get("MOMASPLAT_WANDB", "0") != "1":
         e["WANDB_MODE"] = "disabled"
         e["WANDB_SILENT"] = "true"
