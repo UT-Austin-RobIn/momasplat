@@ -196,7 +196,9 @@ def derive_gauge(recon: dict):
     if "nav" not in meta and "demos" in meta:
         meta = {"nav": [k for k, v in meta["demos"].items() if v.get("task_type") == "nav"]}
     try:
-        out = su.derive(colmap, recon["input_dir"], recon["raw_h5"], meta)
+        # standalone=False: this command writes the values itself, so the reader has nothing
+        # to paste and must not be told otherwise.
+        out = su.derive(colmap, recon["input_dir"], recon["raw_h5"], meta, standalone=False)
     except SystemExit as e:
         return {}, str(e).strip().splitlines()[0]
     except Exception as e:

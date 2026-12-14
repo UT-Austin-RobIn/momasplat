@@ -125,7 +125,7 @@ def _nav_blocks(processed: str, raw: str, meta: dict) -> dict:
 
 
 def derive(colmap_dir: str, processed: str, raw: str, meta: dict,
-           min_cameras: int = 50) -> dict:
+           min_cameras: int = 50, standalone: bool = True) -> dict:
     """Derive the scene vertical and metric scale from the navigation cameras.
 
     Args:
@@ -134,6 +134,10 @@ def derive(colmap_dir: str, processed: str, raw: str, meta: dict,
         raw: The tree's raw `.h5` directory.
         meta: Parsed `metadata.json`, used to find the nav clips.
         min_cameras: Refuse below this many usable nav cameras.
+        standalone: True when the caller is `momasplat scene-up` and the reader has to copy
+            the values somewhere. False when the caller is writing them into a config itself --
+            `new-variant` does, so telling that reader to "paste these" sends them looking for
+            a destination that is already filled in.
 
     Returns:
         dict: `scene_up` and `scene_units_per_metre`.
@@ -289,9 +293,14 @@ def derive(colmap_dir: str, processed: str, raw: str, meta: dict,
               "the camera.")
 
     print()
-    print("Paste these into the generation config for this tree:")
-    print(f"    scene_up: [{up[0]:.6f}, {up[1]:.6f}, {up[2]:.6f}]")
-    print(f"    scene_units_per_metre: {spm:.4f}")
+    if standalone:
+        print("Paste these into the generation config for this tree:")
+        print(f"    scene_up: [{up[0]:.6f}, {up[1]:.6f}, {up[2]:.6f}]")
+        print(f"    scene_units_per_metre: {spm:.4f}")
+    else:
+        print(f"[momasplat] scene_up [{up[0]:.6f}, {up[1]:.6f}, {up[2]:.6f}] and "
+              f"scene_units_per_metre {spm:.4f} go into the config below -- "
+              "nothing to paste.")
     print()
     print("The sign is not resolved here and does not need to be: "
           "_support_plane_placement resolves it from the image.")
