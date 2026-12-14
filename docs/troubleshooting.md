@@ -252,10 +252,17 @@ transparent. Only checkpoints at or after it are usable. `scripts/check_splat_he
 the stored opacities without a GPU, and generation refuses a collapsed one.
 
 ### A generated pose looks wrong but every number passed
-Three gates have to hold together, and each alone has passed visibly broken output: robot
-coverage ≤ 1.4× the origin's, gap within ~3× the origin's, signed vertical ≥ −12 px. Then look
-at it. `momasplat verify` reports all three and says "cannot judge" rather than guessing when
-the arm fills the frame.
+Three gates have to hold together, and each one alone has passed visibly broken output:
+
+| gate | passes when | why it alone is not enough |
+|---|---|---|
+| robot coverage | ≤ 1.4× the origin's | above that the arm fills the frame, every pixel is near it, and the gap cannot fail |
+| gap ÷ object radius | ≤ 0.5 | in the 0.5–1.0 band every pose looked at had the fingers *beside* the object |
+| signed vertical | ≥ −12 px | the unsigned gap ranks a gripper floating over the cap *better* than a good pose |
+
+`momasplat verify` reports all three. A gap in the 0.5–1.0 band is counted as needing eyes, not
+as a pass, and when the arm fills the frame it says "cannot judge" rather than guessing. Then
+look at it.
 
 ### The object renders somewhere other than the object
 A good placement score does not mean a good render — they are scored through different cameras.
