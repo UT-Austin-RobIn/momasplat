@@ -116,6 +116,39 @@ def gauge_problems():
     return out
 
 
+# ---------------------------------------------------------------------------------------------
+# The robot layer's camera must be the capture's own camera.
+#
+# `K_ros` sets the intrinsics Isaac renders the robot with. When no config supplied it, the code
+# fell back to DEFAULT_K_ROS[1080] -- fx 1507.21, the REAL robot's camera -- and silently rendered
+# every SIM robot layer 3.05% small, 26 px at 850 px from centre. Its own comment records that.
+# Both domain configs now set it, so the fallback is unreachable, but the configs ask a human to
+# "keep the two in step" with intrinsics.json. This checks it instead.
+def kros_mismatches():
+    """Domain configs whose `K_ros` disagrees with their own `intrinsics.json`."""
+    import json
+    out = []
+    for dom in ("real", "sim"):
+        path = os.path.join(HERE, "configs", f"{dom}.yaml")
+        if not os.path.isfile(path):
+            continue
+        text = open(path, encoding="utf-8", errors="replace").read()
+        m = re.search(r"^K_ros:\n((?:\s*-\s*\[[^\]]*\]\s*\n){3})", text, re.M)
+        ij = re.search(r"^intrinsics_json:\s*(\S+)", text, re.M)
+        if not m or not ij:
+            continue
+        nums = [[float(x) for x in re.findall(r"-?\d+\.?\d*", row)]
+                for row in m.group(1).strip().split("\n")]
+        jf = ij.group(1).replace("${root}", os.path.dirname(HERE))
+        if not os.path.isfile(jf):
+            continue
+        k = json.load(open(jf))
+        for got, want, name in ((nums[0][0], k["fx"], "fx"), (nums[1][1], k["fy"], "fy")):
+            if abs(got - want) > 1e-3:
+                out.append((dom, name, got, want))
+    return out
+
+
 def main() -> int:
     text = code_text()
     keys = config_keys()
@@ -126,6 +159,16 @@ def main() -> int:
         if re.search(r"(?<![A-Za-z0-9_])" + re.escape(k) + r"(?![A-Za-z0-9_])", text):
             continue
         dead.append((k, sorted(files)))
+
+    kros = kros_mismatches()
+    if kros:
+        print(f"[ERROR] {len(kros)} robot-camera value(s) that disagree with the capture's own "
+              f"intrinsics.json:\n")
+        for dom, name, got, want in kros:
+            print(f"  configs/{dom}.yaml  K_ros {name} = {got} but intrinsics.json says {want}")
+        print("\nThe robot layer would render at a different focal length from the one the demo")
+        print("was recorded at. A 3.05% error here is 26 px at 850 px from the principal point.")
+        return 1
 
     gauge = gauge_problems()
     if gauge:

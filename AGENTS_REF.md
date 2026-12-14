@@ -1608,10 +1608,14 @@ when you touch one walkthrough, grep the others:
                                                does not back up (patch files, submodules)
     python tools/check_docs_paths.py           a repository path the docs name and we do not
                                                have, AND a link whose #anchor names no heading
-    python tools/check_config_keys.py          a key in configs/ that NO code reads, AND a
-                                               variant that re-points scene_checkpoint (a new
-                                               COLMAP gauge) while inheriting scene_up or
-                                               scene_units_per_metre unacknowledged
+    python tools/check_config_keys.py          a key in configs/ that NO code reads; a variant
+                                               that re-points scene_checkpoint (a new COLMAP
+                                               gauge) while inheriting scene_up or
+                                               scene_units_per_metre unacknowledged; and a
+                                               domain whose K_ros disagrees with its own
+                                               intrinsics.json (the robot layer rendering at
+                                               the wrong focal -- it silently rendered every
+                                               SIM robot 3.05% small once)
     tools/refresh_patches.sh --check           a patch that no longer matches its working tree
 
 ### THE GAUGE CHECK, AND THE MEASUREMENT OF MINE THAT WAS INVALID (2026-12-11)
