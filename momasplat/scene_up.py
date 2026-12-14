@@ -28,6 +28,19 @@ import numpy as np
 # by ~4x on either side.
 PLANARITY_MAX = 0.05
 
+# A nav clip whose own out-of-plane rms exceeds this many times the median of the clips is not
+# on the plane the others share -- a different torso height, or a drive on a ramp. Dropping it
+# is only honest if it is a clear minority, hence the share below: if most clips are off the
+# plane then the cloud is not planar and the refusal above is the right answer, not a trim.
+OFF_PLANE_OUTLIER_FACTOR = 3.0
+OFF_PLANE_MAX_SHARE = 0.25
+
+# p90/p10 of the per-step scale. The estimator should agree with itself along one drive; where
+# it does not, the camera is the usual cause. Measured on two models of the SAME images: the
+# tree with the wrong COLMAP focal spread 6.38-12.32 u/m (ratio 1.93) and the same tree with
+# the focal corrected spread 9.32-9.49 (ratio 1.02), so this cut sits between 1.02 and 1.93.
+SCALE_SPREAD_MAX = 1.25
+
 
 def _sparse_dir(colmap_dir: str) -> str:
     """Pick the sparse model to read, by registered image count.
@@ -219,14 +232,14 @@ def derive(colmap_dir: str, processed: str, raw: str, meta: dict,
         clips = sorted(set(L.tolist()))
         crms = {d: float(np.sqrt((res[L == d] ** 2).mean())) for d in clips}
         med = float(np.median(list(crms.values())))
-        bad = [d for d in clips if crms[d] > 3.0 * med]
-        if bad and len(bad) <= max(1, len(clips) // 4):
+        bad = [d for d in clips if crms[d] > OFF_PLANE_OUTLIER_FACTOR * med]
+        if bad and len(bad) <= max(1, int(len(clips) * OFF_PLANE_MAX_SHARE)):
             keep = ~np.isin(L, bad)
             X2, S2, up2 = _plane(C[keep])
             r2 = float(S2[2] / S2[0])
             print(f"[momasplat] warning: {len(bad)} of {len(clips)} nav clips are off-plane "
                   f"outliers "
-                  f"(per-clip rms > 3x the median {med:.4f}): "
+                  f"(per-clip rms > {OFF_PLANE_OUTLIER_FACTOR:g}x the median {med:.4f}): "
                   + ", ".join(f"{d} {crms[d]:.4f}" for d in bad))
             print(f"[momasplat]   without them: 3rd/1st = {r2:.4f}; the vertical moves "
                   f"{np.degrees(np.arccos(min(1.0, abs(float(up2 @ up))))):.2f} deg")
@@ -268,8 +281,9 @@ def derive(colmap_dir: str, processed: str, raw: str, meta: dict,
     p10, p90 = float(np.percentile(r, 10)), float(np.percentile(r, 90))
     print(f"[momasplat] scene_units_per_metre median {spm:.4f}  p10 {p10:.4f}  p90 {p90:.4f}  "
           f"(n={int(ok.sum())})")
-    if p90 / max(p10, 1e-9) > 1.25:
-        print("[momasplat] warning: the scale disagrees with itself by more than 25% across "
+    if p90 / max(p10, 1e-9) > SCALE_SPREAD_MAX:
+        print(f"[momasplat] warning: the scale disagrees with itself by more than "
+              f"{100 * (SCALE_SPREAD_MAX - 1):.0f}% across "
               "the nav drive. On a tree whose COLMAP camera was wrong this spread was "
               "6.38-12.32 u/m and collapsed to 9.32-9.49 once the camera was fixed. Suspect "
               "the camera.")

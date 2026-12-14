@@ -37,6 +37,17 @@ SCRIPTS = {
 # What each stage tells run_segmentation_parallel.py to leave out.
 _SEG_SKIP = {"segment": "sam2,postprocessing", "track": "gsam"}
 
+# The 6.3 fit's own residual says nothing useful (a 31/31 inlier fit has still placed an object
+# 300 px out), so the size of the ALIGNED object against the scene is what gets checked instead.
+# It is a RATIO, so it needs no metric scale and no ground truth and works on any capture.
+# Calibrated on two fits that are both still on disk: the sim fit that drew 1 of 7 RANSAC
+# inliers -- i.e. unfitted, not mis-scaled -- measures 0.131% and fires, and the real
+# from-scratch fit (31/31, 0.0932 m camera error) measures 6.284% and passes. The lower cut
+# therefore discriminates by ~4x on either side. The upper cut has no known-bad case behind it;
+# it is there so a grossly over-scaled fit is not reported as plausible.
+OBJECT_SCENE_PCT_MIN = 0.5
+OBJECT_SCENE_PCT_MAX = 25.0
+
 
 def _find_conda(configured):
     """Kept as a name; the implementation lives in config.find_conda so the two entry points
@@ -761,7 +772,7 @@ def _check_object_sim3(cfg: dict) -> None:
     pct = 100.0 * obj / scn if scn else 0.0
     print(f"[momasplat]   aligned object extent {obj:.4f} units vs scene extent {scn:.2f} "
           f"units = {pct:.3f}% of the scene")
-    if pct < 0.5:
+    if pct < OBJECT_SCENE_PCT_MIN:
         print("[momasplat]   that is far too small. A graspable object is a few percent of a")
         print("[momasplat]      room, so the Sim(3) SCALE IS WRONG. Read the inlier count above:")
         print("[momasplat]      if few cameras agree, the transform is UNFITTED, not mis-scaled,")
@@ -773,7 +784,7 @@ def _check_object_sim3(cfg: dict) -> None:
         print("[momasplat]      the object's size against the RECORDED mask and can absorb a bad")
         print("[momasplat]      scale -- that is how the real capture's 1.48x shortfall was")
         print("[momasplat]      handled -- but CHECK ITS REPORTED IoU before generating anything.")
-    elif pct > 25.0:
+    elif pct > OBJECT_SCENE_PCT_MAX:
         print("[momasplat]   that is far too large for a graspable object. Same conclusion, "
               "opposite direction.")
     else:

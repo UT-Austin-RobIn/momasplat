@@ -50,6 +50,20 @@ OBJECT_PIXELS_MIN_FRAC = 0.55
 # scored at the same points in the task: after the grasp, mid-carry, and near the release.
 SAMPLE_FRACS = [0.45, 0.65, 0.85]
 
+# The object-to-robot gap divided by the object's own apparent radius, so one cut means the
+# same thing at any distance. Calibrated against poses that were LOOKED AT, in two runs that
+# are both still on disk:
+#   <= GAP_COHERENT   real_scratch_b2's four poses that passed by eye read 0.00-0.05, and
+#                     batch 1's one clean pose reads 0.00.
+#   the band between  batch 1's two "fingers BESIDE the bottle" failures read 0.80 and 0.89,
+#                     and their vertical offsets are -1.6 and -11.3 px -- INSIDE _VERT_CUT, so
+#                     no other gate on this page catches them. A pose in this band is therefore
+#                     counted as needing eyes, NOT as usable: counting it usable is what made
+#                     this check report "3 of 6 usable" on a batch whose true count is 1 of 6.
+#   > GAP_MARGINAL    1.30 and 1.50, on poses whose gripper is plainly off the object.
+GAP_COHERENT = 0.5
+GAP_MARGINAL = 1.0
+
 _VERT_CUT = float(os.environ.get("MOMASPLAT_VERT_CUT", "-12.0"))
 
 def _object_mask_from_layer(frames_pose_dir, frame_idx):
@@ -261,6 +275,7 @@ def run(run_dir: str) -> int:
     bad = 0
     degen = 0
     usable = 0
+    marginal = 0
     high = 0
     for yaw, gap, npx, lab, cov, dy in sorted(results, key=lambda r: abs(r[0])):
         rad = float(np.sqrt(npx / np.pi))
@@ -282,9 +297,12 @@ def run(run_dir: str) -> int:
             # it cannot.
             v = "GRIPPER ABOVE THE OBJECT -- look at it"
             high += 1
-        elif frac <= 1.0:
-            v = "coherent" if frac <= 0.5 else "marginal -- look at it"
+        elif frac <= GAP_COHERENT:
+            v = "coherent"
             usable += 1
+        elif frac <= GAP_MARGINAL:
+            v = "marginal -- look at it"
+            marginal += 1
         else:
             v = "DECOUPLED -- the gripper is off the object"
             bad += 1
@@ -311,6 +329,12 @@ def run(run_dir: str) -> int:
                 print(f"\n[momasplat] NOTE: at {yaw:+.1f}° the object is only {100*npx/n0:.0f}% of "
                       "its origin size -- the arm may be occluding it. A hidden object scores a\n"
                       "            perfect gap, so look at this one before calling it good.")
+    if marginal:
+        print(f"\n[momasplat] {marginal} pose(s) sit between {GAP_COHERENT:.1f} and "
+              f"{GAP_MARGINAL:.1f} object radii from the\n            gripper. That band is NOT "
+              "a pass -- two poses in it were looked at and both had\n            the fingers "
+              "BESIDE the bottle, with a vertical offset inside the cut above,\n            so "
+              "nothing else here catches them.")
     if bad:
         print(f"\n[momasplat] {bad} pose(s) look decoupled. This is invisible at the origin and "
               "invisible in\n            robot-coverage numbers -- see docs/troubleshooting.md "
@@ -319,7 +343,7 @@ def run(run_dir: str) -> int:
     # zero, ignoring the gripper-above and cannot-judge counters -- so a run this very check
     # had just flagged got an all-clear on its last line, which is the line a reader keeps.
     # Count what is usable instead of what is not.
-    flagged = bad + high + degen
+    flagged = bad + high + degen + marginal
     novel = sum(1 for yaw, *_ in results if abs(yaw) > 1e-6)
     if flagged:
         print(f"\n[momasplat] {usable} of {novel} novel pose(s) look usable; {flagged} need "
