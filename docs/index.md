@@ -1,5 +1,9 @@
 # Home
 
+<p align="center">
+  <img src="assets/images/teaser.jpg" alt="MoMaSplat" width="900"/>
+</p>
+
 MoMaSplat generates new robot manipulation demonstrations from ones you already have, seen from
 **camera viewpoints that were never recorded**. The scene and the manipulated object are
 reconstructed as 3D Gaussian splats, the robot is re-rendered in simulation from a new base pose,
