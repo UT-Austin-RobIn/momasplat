@@ -183,7 +183,9 @@ export MOMASPLAT_ROOT=/path/to/your/data
 ```
 
 Leave it unset and the config's own `root:` is used. Point it at a directory that does not exist
-and every command stops immediately and says so.
+and every command that reads your data stops immediately and says so — naming the variable, and
+that you were the one who set it. `momasplat check` is the exception: it inspects the install, not
+your data, so it passes either way.
 
 `bin/momasplat` runs each command inside the environment for you, finding conda in the usual
 places. If yours is elsewhere, either `conda activate momasplat_gen` first or set
