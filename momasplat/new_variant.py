@@ -226,6 +226,12 @@ def render(vals: dict, recon_name: str, demo: str, gauge_note: str) -> str:
          f"#     momasplat generate --domain {vals['_domain']} "
          f"--variant {vals['_variant']} --demo {demo}",
          "",
+         "# The capture type this tree was reconstructed from. `--domain` must MATCH it: a",
+         "# variant is layered over the domain config, so the wrong one applies the other",
+         "# capture type's flags -- silently, since the two disagree on the sampler branch and",
+         "# the head calibration. momasplat reads this key and refuses the mismatch.",
+         f"domain: {vals['_domain']}",
+         "",
          "# A from-scratch COLMAP tree needs the odometry->scene bridge, so the novel camera",
          "# is built in metric units.",
          "metric_cam: true",

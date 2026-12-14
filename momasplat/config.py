@@ -167,6 +167,45 @@ def _expand(node, vars_: dict):
     return node
 
 
+def _check_variant_domain(domain: str, variant: str, vcfg: dict) -> None:
+    """Refuse a variant layered over the wrong domain.
+
+    `load` merges base + <domain> + <variant>, so the domain supplies every capture-type flag
+    and a mismatch is SILENT: sim.yaml and real.yaml disagree on six behavioural keys, among
+    them `disable_anchor_placement` (which selects the dyaw formula branch) and
+    `head2_calib_deg` (real's +7.33 deg head-tilt calibration). A real variant under `--domain
+    sim` therefore renders with no head calibration and the wrong sampler branch, and nothing
+    downstream errors. The only existing tell was the run name coming out `sim_real_scratch`.
+
+    A variant that declares neither is left alone: a reader's own `kitchen_v1` cannot be
+    placed, and refusing it would be worse than not checking.
+
+    Args:
+        domain: The `--domain` the caller passed.
+        variant: The variant name, used for the name-prefix fallback.
+        vcfg: The variant config as read from disk, before it is merged.
+    """
+    other = "real" if domain == "sim" else "sim"
+    declared = vcfg.get("domain")
+    if declared in ("sim", "real") and declared != domain:
+        why = f"configs/{variant}.yaml declares `domain: {declared}`"
+    elif declared is None and variant.startswith(other + "_"):
+        why = f"the name {variant!r} starts with {other + '_'!r}"
+        declared = other
+    else:
+        return
+    raise SystemExit("\n".join([
+        f"momasplat: --domain {domain} does not match variant {variant!r} -- {why}.",
+        f"  A variant is layered OVER the domain, so --domain {domain} would apply "
+        f"{domain}.yaml's capture-type flags",
+        f"  to {declared} artefacts. That is silent: the two domains disagree on "
+        "disable_anchor_placement,",
+        "  metric_cam, real_scene and head2_calib_deg, and none of them errors when wrong.",
+        "  You want:",
+        f"      --domain {declared} --variant {variant}",
+    ]))
+
+
 def load(domain: str, overrides: dict | None = None, run_name: str | None = None,
          variant: str | None = None) -> dict:
     """base.yaml + <domain>.yaml + (optional) <variant>.yaml + CLI overrides.
@@ -222,7 +261,9 @@ def load(domain: str, overrides: dict | None = None, run_name: str | None = None
                            and f[:-5] not in ("base", "sim", "real")
                            and not f.startswith("recon_"))
             raise SystemExit(f"momasplat: no variant config {vpath}. Available: {avail}")
-        cfg = _deep_merge(cfg, yaml.safe_load(open(vpath)) or {})
+        vcfg = yaml.safe_load(open(vpath)) or {}
+        _check_variant_domain(domain, variant, vcfg)
+        cfg = _deep_merge(cfg, vcfg)
     cfg = _deep_merge(cfg, overrides or {})
     # Commands that derive a default output name need the variant; without it they
     # cannot tell two reconstructions of the same domain and demo apart.
