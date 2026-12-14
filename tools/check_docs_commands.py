@@ -278,6 +278,86 @@ def invocations(path):
     return out
 
 
+# ── The documented environment-variable table ───────────────────────────────────────────────
+# docs/pipeline.md lists 13 knobs with their defaults. That is 13 claims about code in six
+# modules, and nothing tied them to it: a renamed knob would keep its row, and a retuned default
+# would keep its number. Both are silent -- a reader exports a variable nothing reads and
+# concludes the knob does not work.
+_ENV_ROW = re.compile(r"^\|\s*`([A-Z][A-Z0-9_]+)`\s*\|\s*([^|]*?)\s*\|", re.M)
+# Only compare DEFAULTS that are numeric. The prose ones ("searched for", "the config's `root:`",
+# "unset") have no literal to compare against, so for those the check is only that the code
+# reads the variable at all. Narrow on purpose: a false positive trains you to ignore this.
+_NUMERIC = re.compile(r"^[-\u2212]?\d+(?:\.\d+)?$")
+
+
+def _code_env_defaults():
+    """Every environment variable the code reads, with its literal default where it has one."""
+    found = {}
+    roots = [os.path.join(HERE, d) for d in ("momasplat", "tools", "bin", "scripts")]
+    files = []
+    for r in roots:
+        for dirpath, _, names in os.walk(r):
+            files += [os.path.join(dirpath, n) for n in names
+                      if n.endswith((".py", ".sh")) or n == "momasplat"]
+    sh = os.path.join(HERE, "third_party", "epic-fields-code", "demo", "reconstruct_sparse.sh")
+    if os.path.isfile(sh):
+        files.append(sh)
+    pats = [re.compile(r"""environ\.get\(\s*["']([A-Z][A-Z0-9_]+)["']\s*(?:,\s*["']?([^"'),]*)["']?)?"""),
+            re.compile(r"""getenv\(\s*["']([A-Z][A-Z0-9_]+)["']\s*(?:,\s*["']?([^"'),]*)["']?)?"""),
+            re.compile(r"""\$\{([A-Z][A-Z0-9_]+):-([^}]*)\}""")]
+    for f in files:
+        try:
+            text = open(f, encoding="utf-8", errors="replace").read()
+        except OSError:
+            continue
+        for pat in pats:
+            for m in pat.finditer(text):
+                name, dflt = m.group(1), (m.group(2) or "").strip()
+                # Keep the first literal default seen; a later bare read must not erase it.
+                if name not in found or (not found[name] and dflt):
+                    found[name] = dflt
+    return found
+
+
+def env_var_claims():
+    """Rows of the documented env-var table that the code does not back up."""
+    out = []
+    code = _code_env_defaults()
+    for rel in doc_paths():
+        path = os.path.join(HERE, rel)
+        try:
+            text = open(path, encoding="utf-8", errors="replace").read()
+        except OSError:
+            continue
+        for m in _ENV_ROW.finditer(text):
+            name, doc_default = m.group(1), m.group(2)
+            if not name.startswith(("MOMASPLAT_", "COLMAP_")):
+                continue
+            lineno = text[:m.start()].count("\n") + 1
+            if name not in code:
+                out.append((os.path.relpath(path, HERE), lineno,
+                            f"{name} is documented but no code reads it",
+                            "a knob nothing reads looks broken to whoever exports it"))
+                continue
+            doc_bare = doc_default.strip().strip("`").replace("\u2212", "-")
+            code_bare = (code[name] or "").strip().replace("\u2212", "-")
+            # Compare only when BOTH sides are clean literals. MOMASPLAT_NUM_THREADS reads
+            # `str(cfg.get("num_threads", 8))`, i.e. its default comes from base.yaml, so there
+            # is no literal here to compare and claiming a mismatch would be a false positive --
+            # which this file already says is worse than no check. check_config_keys covers the
+            # config side. Verified by hand: base.yaml carries num_threads: 8, matching the doc.
+            if _NUMERIC.match(doc_bare) and _NUMERIC.match(code_bare):
+                try:
+                    same = abs(float(doc_bare) - float(code_bare)) < 1e-9
+                except ValueError:
+                    same = False
+                if not same:
+                    out.append((os.path.relpath(path, HERE), lineno,
+                                f"{name} is documented as defaulting to {doc_bare}",
+                                f"the code defaults it to {code_bare or '<no literal>'}"))
+    return out
+
+
 def main():
     pm = parser_map()
     problems = []
@@ -306,6 +386,7 @@ def main():
                 problems.append((rel, lineno,
                                  f"`momasplat {cmd} --domain {d}` -- domain is 'sim' or 'real'",
                                  "a reconstruction config or your own tree goes in --variant"))
+    problems += env_var_claims()
     # A placeholder for a flag the tool derives. See derived_flags().
     df = derived_flags()
     for path in doc_paths():
