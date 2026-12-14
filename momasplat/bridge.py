@@ -21,7 +21,8 @@ same corridor cannot detect the error. Two such fits on the same scene differed 
 of rotation while each reproduced the other's cameras to under 10 cm. One camera's full pose
 determines the rotation exactly; a hundred centres do not.
 
-`--offset` must be supplied: it is the LOCAL = GLOBAL - offset mapping for this demo. The scene
+`--offset` is the LOCAL = GLOBAL - offset mapping for this demo, derived from
+`global_start_end_frames.json` when not given. The scene
 COLMAP and the scene-pose npz index frames globally, by position in the merged video, while
 `obs/base` and the per-demo PNGs index locally. No rule derives it reliably on this capture --
 find it by matching `rendered_robot/<demo>/<pose>/` filenames against the npz's `frame_indices`.

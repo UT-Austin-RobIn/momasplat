@@ -89,9 +89,15 @@ configs, not yours.
 ## 5. Place the object
 
 ```bash
-momasplat bridge       --domain sim --variant <name> --demo demo_8 --offset <N> --scale <u/m>
+momasplat bridge       --domain sim --variant <name> --demo demo_8
 momasplat object-poses --domain sim --variant <name> --demo demo_8
 ```
+
+`bridge` needs two numbers and derives both, printing each with its source: the frame offset from
+`global_start_end_frames.json`, and the metric scale from the `scene_units_per_metre` that
+`new-variant` wrote into your config. Override either with `--offset` / `--scale` if you have
+measured your own — and read what it prints, because a wrong offset is silent and the scale is
+specific to one reconstruction.
 
 `object-poses` prints an overlap score and writes an overlay — recorded mask green, placed model
 red. Look at it before going further.

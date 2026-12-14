@@ -697,12 +697,25 @@ def _bridge_cmd(args):
               "not meaningful. Pick a later --frame.")
 
     scale = args.scale
+    # Fall back to the tree's OWN measured gauge rather than making the reader retype it.
+    # `new-variant` derives scene_units_per_metre and writes it into the variant config, so a
+    # reader who followed the quickstart already has the right number on disk -- and it is the
+    # per-tree value, not a constant. Print the source, because a silently chosen scale is the
+    # same class of defect as the delta_scale disagreement this pipeline already hit.
+    if scale is None:
+        _cfg_scale = cfg.get("scene_units_per_metre")
+        if _cfg_scale:
+            scale = float(_cfg_scale)
+            print(f"[momasplat] --scale taken from the config's scene_units_per_metre "
+                  f"({scale} units/m); pass --scale to override")
     # In --check mode the scale comes from the file being audited, so demanding it would make
     # the flag unusable for the thing it exists to do.
     if scale is None and not getattr(args, "check_only", False):
-        raise SystemExit("momasplat: pass --scale (scene COLMAP units per metre). Measured on "
-                         "the real capture: 8.67 from demo_46, 11.31 from demo_120 -- they "
-                         "disagree by 30%, so there is no safe default. See docs/troubleshooting.md")
+        raise SystemExit("momasplat: pass --scale (scene COLMAP units per metre), or set "
+                         "scene_units_per_metre in this config -- `momasplat new-variant` "
+                         "derives it. There is no safe default: measured on the real capture it "
+                         "is 8.67 from demo_46 and 11.31 from demo_120, a 30% disagreement. "
+                         "See docs/troubleshooting.md")
     if getattr(args, "check_only", False):
         # Audit the bridge this config already names, without replacing it. A bridge is easy
         # to get wrong and silent when it is, and overwriting one to find out whether it was
@@ -917,8 +930,7 @@ def _new_variant(args):
         print("[momasplat] Re-run this once those stages have finished.")
     print()
     print("Next:")
-    print(f"    momasplat bridge       --domain {domain} --variant {name} --demo {demo} "
-          "--offset <N> --scale <u/m>")
+    print(f"    momasplat bridge       --domain {domain} --variant {name} --demo {demo}")
     print(f"    momasplat object-poses --domain {domain} --variant {name} --demo {demo}")
     print(f"    momasplat generate     --domain {domain} --variant {name} --demo {demo} "
           "--samples 4 --gpu 0")
@@ -1055,7 +1067,7 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--frame", type=int,
                    help="global frame to anchor on (default: the last registered one)")
     b.add_argument("--scale", type=float,
-                   help="scene COLMAP units per metre (default: measured from a nav demo)")
+                   help="scene COLMAP units per metre (default: the config's scene_units_per_metre)")
     b.add_argument("--out", help="where to write the Sim(3) JSON")
     b.add_argument("--variant", help="extra config layer, as for `generate`")
 
