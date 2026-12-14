@@ -20,7 +20,8 @@ interaction, not just a static background.
 - [Quickstart](quickstart.md) — reconstruct a capture and generate your first demonstration
 - [Pipeline](pipeline.md) — every command, and what each stage writes
 - [Policy learning](policy-learning.md) — training on the generated demonstrations
-- [Troubleshooting](troubleshooting.md) — the failures that actually happen, and what to do about them
+- [Troubleshooting](troubleshooting.md) — the failures that actually happen, and what to do about
+  them
 
 !!! tip "Using an AI agent to help you set this up?"
     Hand it

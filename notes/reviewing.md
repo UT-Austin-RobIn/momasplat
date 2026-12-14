@@ -162,7 +162,8 @@ python scripts/export_video.py        --run <run>
   **Why:** the object splat trains on the same frames the 6.3 bridge aligns with, so pooling
   navigation clips to help the bridge also fills the object's training set with distant views --
   on the full capture, 169 of 253 frames. See "The scene and object stages want opposite inputs"
-  in [Troubleshooting](../docs/troubleshooting.md) for the fix (`nav_all_clips: false`) and how to check the
+  in [Troubleshooting](../docs/troubleshooting.md) for the fix (`nav_all_clips: false`) and how to
+  check the
   frame split *before* paying for the training.
   **The rebuild under that setting measured 0.482 -> 0.632**, with the model's long axis coming
   down from 73.7 deg off the scene vertical to 19.7 deg and the triangulation running on 50 rays
@@ -202,7 +203,8 @@ python scripts/export_video.py        --run <run>
 
 - **On a shared machine, watch swap rather than RAM**, and know that
   `systemd-run --user -p MemoryMax=` silently does nothing on a cgroup v1 host. Both are in
-  [Troubleshooting](../docs/troubleshooting.md) under "Running this on a shared machine", along with a
+  [Troubleshooting](../docs/troubleshooting.md) under "Running this on a shared machine", along with
+  a
   one-line numpy mistake that cost 94 GiB.
 
 ## F. Traps that will waste your afternoon
@@ -211,8 +213,10 @@ python scripts/export_video.py        --run <run>
   first** (`conda activate momasplat_gen`), or use `bin/momasplat`, which resolves the env's
   interpreter for you and is the only form that works in a non-activated shell.
 - A generation lane needs about **20 GB free**, not an idle card. (I stalled on this myself.)
-- `prep` **silently skips** demos whose outputs exist and exits 0. Use `--force` after a config change.
+- `prep` **silently skips** demos whose outputs exist and exits 0. Use `--force` after a config
+  change.
 - Two different packages are both called `pycolmap` and the pipeline needs **both**.
 - Never put a `pkill` and its relaunch in one command — the pattern matches the shell's own
   command line and neither half happens.
-- `scp` to zakynthos needs an interactive password here; files are delivered through the chat instead.
+- `scp` to zakynthos needs an interactive password here; files are delivered through the chat
+  instead.

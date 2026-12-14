@@ -191,9 +191,12 @@ results used the gripper anchor** and the code no longer does.
 >
 > | name | what it is | status |
 > |---|---|---|
-> | **gripper anchor** | using the recorded gripper pose (`obs/left`) to place or carry the object | **retired** — nothing in this release reads `obs/left` |
-> | **base anchor** | `obs/base[man_start_index]`, the recorded base pose that novel base poses are sampled around | required, and settled |
-> | **anchor-yaw shift** | a correction inside the sampler relating the probed yaw to the rendered one | a real fix; see KNOWN_ISSUES |
+> | **gripper anchor** | using the recorded gripper pose (`obs/left`) to place or carry the object |
+**retired** — nothing in this release reads `obs/left` |
+> | **base anchor** | `obs/base[man_start_index]`, the recorded base pose that novel base poses are
+sampled around | required, and settled |
+> | **anchor-yaw shift** | a correction inside the sampler relating the probed yaw to the rendered
+one | a real fix; see KNOWN_ISSUES |
 >
 > The config key `disable_anchor_placement` toggles only the **base** one — whether the robot base
 > is placed at the recorded anchor or forced to the simulator's origin for diagnostics. Despite
