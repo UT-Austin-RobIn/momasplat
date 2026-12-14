@@ -20,7 +20,7 @@ somewhere unrelated, so the symptom you see is often not where the problem is.
 
 In roughly the order you would meet them.
 
-**`Terms not accepted. Installation cancelled.` from BEHAVIOR-1K's setup.sh.**
+### `Terms not accepted. Installation cancelled.` from BEHAVIOR-1K's setup.sh
 It asks you to accept three licences and reads one line from the terminal, so detached or under
 `nohup` it sees end-of-file and exits in a second. Run it where you can type, or accept
 explicitly — passing these flags *is* accepting those terms, so read them first
@@ -31,7 +31,7 @@ explicitly — passing these flags *is* accepting those terms, so read them firs
     --accept-conda-tos --accept-nvidia-eula --accept-dataset-tos
 ```
 
-**After BEHAVIOR-1K, `torch.cuda.is_available()` is False.**
+### After BEHAVIOR-1K, `torch.cuda.is_available()` is False
 Expected — see [Install](install.md#expect-the-wrong-torch-and-fix-it). `setup.sh` installs the
 pinned torch only under `--new-env`, so an environment you made yourself ends up on whatever
 `isaacsim` resolves (measured: 2.14.1+cu130, whose wheels cannot drive CUDA 12.x).
@@ -40,7 +40,7 @@ pinned torch only under `--new-env`, so an environment you made yourself ends up
 python install.py --fix-torch
 ```
 
-**`No module named pip`, or packages land in the wrong environment.**
+### `No module named pip`, or packages land in the wrong environment
 `conda create -n <env> python=3.10 -c conda-forge` installs python and nothing else, and
 BEHAVIOR-1K's setup script calls a bare `pip` — which then uses another environment's and
 installs there with no error.
@@ -49,7 +49,7 @@ installs there with no error.
 conda install -n momasplat_gen -c conda-forge pip setuptools -y
 ```
 
-**A stage dies on `No module named ...` or `No vendored gsplat checkout found`.**
+### A stage dies on `No module named ...` or `No vendored gsplat checkout found`
 `third_party/` is not populated. A plain `git clone` does not fetch submodules, and `--check`
 reports this as one line rather than as a missing package:
 
@@ -57,12 +57,12 @@ reports this as one line rather than as a missing package:
 git submodule update --init --recursive
 ```
 
-**`--step segment` says the weights are not in this checkout.**
+### `--step segment` says the weights are not in this checkout
 The SAM-2 and GroundingDINO weights (~2.5 GB) live under `third_party/`, so they belong to the
 **checkout**, not the environment — a second clone has a working environment and no weights.
 `python install.py` fetches them; `--no-checkpoints` is what skips them.
 
-**A run dies on `ModuleNotFoundError` for `tyro`, `splines`, `natsort` or `h5py` — minutes in, after the sampler.**
+### A run dies on `ModuleNotFoundError` for `tyro`, `splines`, `natsort` or `h5py` — minutes in, after the sampler
 Direct imports an older `install.py` did not install, because the environment this was developed
 in had acquired them transitively. `splines` is the instructive one: nothing in this repository
 imports it, `nerfview` does, and nerfview's own packaging does not declare it — so pip reports
@@ -76,7 +76,7 @@ python3 tools/check_missing_deps.py  # walks every import the pipeline runs, and
 
 If it names something, add it to the core dependency line in `tools/_install_impl.py`.
 
-**A pinned version is installed and the wrong one still imports.**
+### A pinned version is installed and the wrong one still imports
 In a conda environment, a pip pin on a package conda owns writes metadata beside conda's files
 without replacing them — and pip reports success. Check the version that actually imports:
 
@@ -88,12 +88,12 @@ conda install -p "$CONDA_PREFIX" "numpy<2"             # conda owns it, so conda
 `numpy<2` matters here: numpy 2 breaks the pure-Python pycolmap that object splat training
 imports.
 
-**`momasplat: cannot find conda`.**
+### `momasplat: cannot find conda`
 Activate the environment and run it again — that path needs no conda at all. Otherwise point the
 wrapper at the binary with `MOMASPLAT_CONDA=/path/to/bin/conda`; a bare `conda` on your PATH is
 often a shell *function*, which a script cannot see.
 
-**`install.py --check` says a package comes from OUTSIDE this checkout.**
+### `install.py --check` says a package comes from OUTSIDE this checkout
 Something installed it from another directory, usually an editable install of a separate clone,
 so the code you run is not the code in `third_party/`. Informational, and it does not fail the
 check. To use this checkout's copy:
@@ -102,12 +102,12 @@ check. To use this checkout's copy:
 python -m pip install -e third_party/<repo> --no-deps
 ```
 
-**The scene stage says `Missing sparse/cameras.bin`.**
+### The scene stage says `Missing sparse/cameras.bin`
 Read `scene_colmap/sparse.log` first — the real error is usually that the COLMAP binary could not
 start, which it reports only there. It needs `libfaiss` and `libopenimageio`, and neither is
 pulled in automatically.
 
-**`merged.mp4` is missing, hours after prep "succeeded".**
+### `merged.mp4` is missing, hours after prep "succeeded"
 A missing or broken ffmpeg makes prep print an error and still exit 0, and the scene stage then
 requires the file that was never written. Two different cases:
 
@@ -117,24 +117,24 @@ conda install -c conda-forge ffmpeg
 conda install -c conda-forge "libsystemd0=257.13"      # starts, but prints a GLIBC error
 ```
 
-**`ImportError: cannot import name 'SceneManager'` from pycolmap.**
+### `ImportError: cannot import name 'SceneManager'` from pycolmap
 Two different packages are both called `pycolmap` and this pipeline needs both: the compiled
 bindings, and a pure-Python one that reports its version as `0.0.1`. That `0.0.1` is not a stub —
 "fixing" it to 3.10.0 is what broke generation here.
 
-**The object stage dies on `GLIBC_2.34 not found`.**
+### The object stage dies on `GLIBC_2.34 not found`
 `open3d` does not import on an older system. Nothing in reconstruction needs it, so this is
 survivable — but the import guard has to catch `Exception`, not `ImportError`, because a failing
 `dlopen` raises `OSError`.
 
-### CUDA extension builds
+## CUDA extension builds
 
 Four packages compile against CUDA — `fused-ssim`, the WildGaussians rasteriser, `simple_knn` and
 curobo. **`install.py` handles every failure below**, so you see them when you build the toolkit
 by hand, change torch, or build somewhere without a GPU. After fixing any of them,
 `python install.py --rebuild`.
 
-**`ld: cannot find -lcudart`.**
+### `ld: cannot find -lcudart`
 The toolkit is not missing. `cuda-cudart-dev` ships `lib/libcudart.so` as a symlink to one exact
 patch version, and if `cuda-cudart` is a different minor that symlink dangles. Pin all four to
 the same minor:
@@ -145,7 +145,7 @@ conda install -p "$CONDA_PREFIX" -c nvidia -y \
     cuda-nvcc=12.4 cuda-cudart-dev=12.4 cuda-cudart=12.4 cuda-cccl=12.4
 ```
 
-**`OSError: CUDA_HOME environment variable is not set`.**
+### `OSError: CUDA_HOME environment variable is not set`
 These need a toolkit, not just a driver, so this means `CUDA_HOME` points somewhere without a
 `bin/nvcc`. 12.4 to match the `torch==2.6.0+cu124` pin; `--check` reports it as
 *CUDA toolkit (nvcc)*.
@@ -154,7 +154,7 @@ These need a toolkit, not just a driver, so this means `CUDA_HOME` points somewh
 conda install -p "$CONDA_PREFIX" -c nvidia cuda-nvcc=12.4 cuda-cudart-dev=12.4 -y
 ```
 
-**`The detected CUDA version (12.4) mismatches the version that was used to compile PyTorch (13.0)`.**
+### `The detected CUDA version (12.4) mismatches the version that was used to compile PyTorch (13.0)`
 The 13.0 is not your environment's torch. These packages ask for an unpinned `torch` at *build*
 time, and pip's constraint file does not reach inside the throwaway environment it builds them in
 — so pip downloads whatever PyPI calls newest and compiles against that. They have to be built
@@ -164,7 +164,7 @@ against the torch already installed, which is the whole point of a torch extensi
 pip install --no-build-isolation --no-deps -e third_party/fused-ssim
 ```
 
-**`fatal error: nv/target: No such file or directory`.**
+### `fatal error: nv/target: No such file or directory`
 Probably installed, just not where nvcc looks: conda's CUDA packages put headers under
 `targets/<arch>/include` and only some versions also expose them in `include/`. The cause is a
 toolkit pinned only in part — `cuda-nvcc` at 12.4 with `cuda-cccl` left to resolve to 12.9.
@@ -175,7 +175,7 @@ export CPATH="$CONDA_PREFIX/targets/x86_64-linux/include:$CPATH"
 conda install -p "$CONDA_PREFIX" -c nvidia cuda-cccl=12.4 -y
 ```
 
-**`fatal error: cusparse.h` (or `cublas.h`, `cusolverDn.h`).**
+### `fatal error: cusparse.h` (or `cublas.h`, `cusolverDn.h`)
 Installed, but not on the include path — torch ships these headers inside its own `nvidia-*`
 wheels, under `site-packages/nvidia/<lib>/include`, which no compiler searches. Prefer them over
 conda's `libcusparse-dev`: they are the headers your torch was built against.
@@ -191,7 +191,7 @@ did not exist — which is exactly the environment where you would be reading th
 cannot match a file, and prints nothing instead of failing. If it prints nothing, your torch did
 not come from the `nvidia-*` wheels and this is not your problem.
 
-**`IndexError: list index out of range`, deep inside torch.**
+### `IndexError: list index out of range`, deep inside torch
 No GPU is visible, so torch cannot tell which architectures to build for — it enumerates visible
 devices and then indexes an empty list. A login node, a build host, or a container started
 without `--gpus` all look like this. Name the architectures yourself:
@@ -203,13 +203,13 @@ export TORCH_CUDA_ARCH_LIST="7.5;8.0;8.6;8.9+PTX"
 Leave it unset when there *is* a GPU: auto-detection then builds for your card only, which is
 much faster.
 
-**GroundingDINO fails to build, blaming the torch constraint.**
+### GroundingDINO fails to build, blaming the torch constraint
 Its `setup.py` shells out to `pip install torch`, which under build isolation is a fresh resolve
 the constraint correctly blocks. It needs `--no-build-isolation`.
 
 ## Running
 
-**A run produced only the origin pose, and exited 0.**
+### A run produced only the origin pose, and exited 0
 The sampler accepted none of its draws. That still renders the origin and writes one `.h5`, so
 it looks like a thin success. `status` prints the rejection histogram and what the dominant
 reason means:
@@ -231,35 +231,35 @@ Expect roughly one usable novel viewpoint in three even when everything is right
 widening the envelope yields *less*: candidates become unreachable and are dropped after their
 IK has run.
 
-**COLMAP takes the whole machine.**
+### COLMAP takes the whole machine
 It will use every core — measured here at 57 of 64. The scene stage caps it at 16 threads; change
 it with `COLMAP_NUM_THREADS`. Wall-clock only, never the reconstruction.
 
-**The splat renders black.**
+### The splat renders black
 Checkpoints taken before `densify_until_iter` land right after an opacity reset and are nearly
 transparent. Only checkpoints at or after it are usable. `scripts/check_splat_health.py` reads
 the stored opacities without a GPU, and generation refuses a collapsed one.
 
-**A generated pose looks wrong but every number passed.**
+### A generated pose looks wrong but every number passed
 Three gates have to hold together, and each alone has passed visibly broken output: robot
 coverage ≤ 1.4× the origin's, gap within ~3× the origin's, signed vertical ≥ −12 px. Then look
 at it. `momasplat verify` reports all three and says "cannot judge" rather than guessing when
 the arm fills the frame.
 
-**The object renders somewhere other than the object.**
+### The object renders somewhere other than the object
 A good placement score does not mean a good render — they are scored through different cameras.
 `scripts/check_object_poses.py --overlay out.jpg` scores the trajectory the way the compositor
 consumes it and draws the recorded mask against the placed model.
 
-**The object placement is poor and the reconstruction looks fine.**
+### The object placement is poor and the reconstruction looks fine
 Suspect `scene_up` before the reconstruction. A wrong scene vertical produces symptoms that all
 look like a bad object model. `momasplat scene-up` derives it and refuses rather than guessing;
 `momasplat object-poses` then checks it against the image on every run.
 
-**Isaac segfaults at the end of a run.**
+### Isaac segfaults at the end of a run
 Benign — it happens at teardown after the last pose, and the frames are already on disk.
 
-**`ModuleNotFoundError: No module named 'detect_outliers'` at the end of the scene stage.**
+### `ModuleNotFoundError: No module named 'detect_outliers'` at the end of the scene stage
 Your `third_party/object-gsplat` is older than the checkout. The splat is already saved when
 this happens, so you do not need to retrain — update and re-run the poses step.
 
