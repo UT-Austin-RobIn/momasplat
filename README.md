@@ -39,7 +39,9 @@ BEHAVIOR-1K's own script and the rest with `install.py`:
 conda create -n momasplat_gen python=3.10 pip setuptools -c conda-forge -y && conda activate momasplat_gen
 (cd third_party/BEHAVIOR-1K && ./setup.sh --omnigibson --bddl --dataset --cuda-version 12.4)
 
-python install.py --dry-run      # every command, run none of them
+python install.py --dry-run      # every command, run none of them. On a fresh environment
+                                 # this REFUSES first and explains the torch pin -- expected,
+                                 # not a failure; the next line is the fix it names.
 python install.py --fix-torch    # drop --fix-torch if torch is already 2.6.0+cu124
 momasplat check                  # what is missing, and what for
 ```
