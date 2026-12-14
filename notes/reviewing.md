@@ -131,7 +131,7 @@ python scripts/object_splat.py --domain scratch_sim
 
 ```bash
 python scripts/object_poses.py --domain sim --variant sim_scratch --demo demo_8
-python scripts/fit_bridge.py       --domain sim --variant sim_scratch --demo demo_8 --offset 0 --scale <u/m>
+python scripts/fit_bridge.py   --domain sim --variant sim_scratch --demo demo_8
 python scripts/generate.py     --domain sim --variant sim_scratch --demo demo_8 --samples 3 --gpu N
 python scripts/verify.py       --run <run>
 python scripts/export_video.py        --run <run>

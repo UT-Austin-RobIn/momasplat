@@ -2,7 +2,7 @@
 """Fit the odometry->scene Sim(3) for one demo: the transform that puts the object where the robot can reach it.
 
     conda activate momasplat_gen
-    python scripts/fit_bridge.py --domain real --demo demo_59 --offset 22821 --scale 16.97
+    python scripts/fit_bridge.py --domain real --variant real_scratch --demo demo_59
 
 This is the SECOND of the pipeline's two Sim(3)s and the one no reconstruction stage
 produces. (The first, object->scene, is paper 6.3 and comes out of scripts/object_splat.py.)
@@ -12,13 +12,17 @@ out before this command existed -- and every sampled base pose then faces the wr
 INPUTS   the scene COLMAP model, scene_poses_full_<demo>.npz, and the robot's own
          proprioception (obs/base + head FK). No ground truth, nothing hand-tuned.
 
-         --offset  LOCAL = GLOBAL - offset for this demo. ** YOU MUST SUPPLY IT AND A WRONG
-                   VALUE IS SILENT. ** Three ways of deriving it were tried and measured
-                   wrong. Find it by matching rendered_robot/<demo>/<pose>/ filenames
-                   against the scene-pose npz's frame_indices.
-         --scale   scene COLMAP units per metre. It is NOT one number for a whole capture:
-                   two navigation demos of the same real capture disagree by 30%. Measure it
-                   at the demo you are generating.
+         --offset  LOCAL = GLOBAL - offset for this demo. Derived from
+                   global_start_end_frames.json, printed with the arithmetic it used, and
+                   measured correct on both captures (624 on the sim demo, 664 on the real
+                   one). ** A WRONG VALUE IS SILENT, ** so read the line it prints; three
+                   OTHER ways of deriving it were tried and measured wrong, which is why it
+                   refuses rather than guessing when it cannot derive one.
+         --scale   scene COLMAP units per metre. Taken from the config's own
+                   scene_units_per_metre, which `new-variant` wrote from this tree's gauge.
+                   It is NOT one number for a whole capture -- two navigation demos of the
+                   same real capture disagree by 30% -- so pass --scale to use a value
+                   measured at the demo you are generating if you have one.
 
 OUTPUTS  runs/sim3_<domain>_<variant>_<demo>.json. Point the config's `sim3_json` at it.
 

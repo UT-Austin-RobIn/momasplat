@@ -233,8 +233,9 @@ momasplat status --run <run_name>      # "0 of 80 draws accepted", and why
   `yaw_clip_deg`, so a wider draw than the gate wastes that fraction of every run. Set them
   equal; `generate` warns when they disagree.
 - **the object is out of arm reach** — reported first when it applies, and no envelope fixes it.
-  Rebuild the bridge: `momasplat bridge --domain <d> --variant <v> --demo <demo> --scale <u/m>`,
-  and score it with `--check` before and after.
+  Rebuild the bridge: `momasplat bridge --domain <d> --variant <v> --demo <demo>`, which takes
+  the metric scale from the config and the frame offset from the tree. Score it with `--check`
+  before and after.
 - **`proj_uv` / `h1_prac`** — the object projected outside the allowed window, or the head could
   not be aimed at it within its joint limits.
 

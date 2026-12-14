@@ -208,17 +208,23 @@ warnings: an inherited `scene_units_per_metre` belongs to a *different* reconstr
 every COLMAP model has its own arbitrary gauge.
 
 ```bash
-momasplat bridge       --domain sim --variant <name> --demo demo_8 --offset <N> --scale <u/m>
+momasplat bridge       --domain sim --variant <name> --demo demo_8
 momasplat object-poses --domain sim --variant <name> --demo demo_8
 ```
 
 `--domain` is `sim` or `real` and nothing else; your own tree is the `--variant`.
 
-`--offset` converts a global frame index to a demo-local one and **a wrong value is silent**.
-Measure it, do not derive it: for a manipulation demo it is `rng[2] - man_start_index`, and the
-check costs two image reads — compare `shared_frames_merged/<global>.png` against
-`il_frames_padded/<demo>/rgb/<local>.png`. Three plausible derivations were tried and all three
-were wrong on at least one tree.
+`bridge` needs two numbers it works out for itself, and it prints each one with where it came
+from — read those two lines. `--offset` converts a global frame index to a demo-local one,
+derived as `global_start_end_frames[<demo>][2] − man_start_index`: the rule that was settled by
+image matching, and the only one of four tried that holds on every tree here. Checked on both
+captures — it lands on 624 for the sim demo and 664 for the real one, each the measured truth.
+`--scale` comes from the variant config's own `scene_units_per_metre`, which `new-variant` wrote
+from this tree's gauge. Pass either flag to override.
+
+**A wrong offset is silent**, which is why `bridge` refuses rather than guessing when it cannot
+derive one, and tells you how to measure it: compare `shared_frames_merged/<global>.png` against
+`il_frames_padded/<demo>/rgb/<local>.png` and read the difference off. Two image reads.
 
 `object-poses` prints four things worth reading, in this order:
 
@@ -270,7 +276,7 @@ at.** Each one alone has passed visibly broken output here:
 | gate | pass | why the others miss it |
 |---|---|---|
 | robot coverage | ≤ 1.4× the origin's | above that every metric goes degenerate — the arm fills the frame, so *every* point is near the robot and the gap cannot fail |
-| gap | within ~3× the origin's | clean passes measure 0.2–0.6 px, failures 20–190 |
+| gap ÷ object radius | ≤ 0.5 | in the 0.5–1.0 band every pose looked at had the fingers *beside* the object, with a vertical offset inside the row below |
 | signed vertical | ≥ −12 px | negative means the gripper floats *above* the object; the gap is blind to it, measuring only one component |
 
 Calibrate the bands **on your own origin pose**, which is known good by construction because at
