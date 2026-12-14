@@ -13,6 +13,13 @@ from . import config, reconstruct as _recon, video as _video, bridge as _bridge,
 
 # Resolve through third_party/ rather than hardcoding a home directory, so the repo works on
 # a machine that is not this one. HERE is this checkout's root.
+# How near the back-projected object centroid must land to the arm's end effector for the
+# odometry->scene bridge to be called plausible. In METRES, so it means the same thing on every
+# capture. This is a sanity gate, not a fit criterion: the check is FLAT in scale (0.321 / 0.274 /
+# 0.270 / 0.291 / 0.348 m at 9.71 / 11.68 / 13.48 / 16.0 / 21.28 units per metre), so it cannot be
+# used to choose the scale -- measure that separately and use this only to catch a gross error.
+BRIDGE_PLAUSIBLE_M = 0.35
+
 _HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PIPELINE = os.path.join(_HERE, "third_party", "pipeline-momasplat",
                         "render_cam_delta_nvs.py")
@@ -834,7 +841,9 @@ def _bridge_cmd(args):
                       f"(closest at frame {gmin}; the gripper HOLDS it, so this should be small)")
                 print(f"[momasplat]        over the task: {min(x for x,_,_ in ds):.3f} - "
                       f"{max(x for x,_,_ in ds):.3f} m")
-                print(f"[momasplat]        {'plausible' if d < 0.35 else 'TOO FAR -- the bridge, the object placement, or both are wrong'}")
+                _verdict = ("plausible" if d < BRIDGE_PLAUSIBLE_M else
+                            "TOO FAR -- the bridge, the object placement, or both are wrong")
+                print(f"[momasplat]        {_verdict}")
                 # And how far it is from the BASE, which is the quantity the sampler needs:
                 # every candidate base pose is chosen to face the object and the arm has to
                 # reach it. A bridge can place the object near the hand's FK position and still
@@ -849,8 +858,10 @@ def _bridge_cmd(args):
         else:
             eef = (_bridge._T_odom_base(base) @ t_base_left_eef(qarm, torso))[:3, 3]
             d = _bridge.verify(s3, cen, eef)
+            _v = ("plausible" if d < BRIDGE_PLAUSIBLE_M
+                  else "TOO FAR -- the bridge is wrong")
             print(f"[momasplat] CHECK: back-projected object centroid is {d:.3f} m from the eef "
-                  f"({'plausible' if d < 0.35 else 'TOO FAR -- the bridge is wrong'})")
+                  f"({_v})")
         print(f"[momasplat]        object position read from {src}")
     else:
         print("[momasplat] CHECK SKIPPED: no object cloud and no centroids.json -- the bridge is "

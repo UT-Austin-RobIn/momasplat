@@ -54,8 +54,12 @@ scene:
 
 object:
   # ONE VARIABLE from the shipped config: centre cropping off, which is the paper-faithful
-  # setting (§6.2 has no crop). iou_threshold stays at 0.5 -- the 0.8 arm is measured to break
-  # the placement on this capture, so changing both would confound this.
+  # setting (§6.2 has no crop). iou_threshold stays at 0.5 so that exactly one variable moves.
+  # Do NOT read that as "0.8 is broken": the 0.005 placement once recorded against the paper
+  # value was OUR bug, not the paper's -- a radial-trim defect in the height solve, fixed
+  # 2026-12-09. Re-measured, 0.8 gives the BETTER reconstruction (69/69 registered at 16.5 deg
+  # median view angle against 43/55 at 2.7 deg) and the worse placement (0.729 against 0.899).
+  # See notes/deviations.md for the matched pair.
   center_crop: false
   suffix: "nocrop"
 
