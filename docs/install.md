@@ -116,9 +116,16 @@ reinstall.
 ## 3. Install MoMaSplat
 
 ```bash
-python install.py --dry-run    # see every command first, run nothing
+python install.py --dry-run    # what it would run, and what is missing -- changes nothing
 python install.py
 ```
+
+!!! note "`--dry-run` exits non-zero on a fresh clone, and that is correct"
+    Run before you have installed anything, it reports every component as missing — kornia,
+    pyceres, the model weights, `nerfbaselines`, `tyro`, ffmpeg — explains what each is needed
+    for, and exits **1**, because that is the true answer to "is this installed?". It closes by
+    telling you to run `python install.py`. Do not read it as a broken install; re-run it
+    afterwards and a complete install exits 0.
 
 It installs splatting, COLMAP, segmentation and object reconstruction into whichever
 environment owns the interpreter you ran it with, applies our patches to the upstream

@@ -45,7 +45,9 @@ python -m pip install torch==2.6.0+cu124 torchvision==0.21.0+cu124 \
 
 (cd third_party/BEHAVIOR-1K && ./setup.sh --omnigibson --bddl --dataset --cuda-version 12.4)
 
-python install.py --dry-run      # every command, run none of them
+python install.py --dry-run      # what it would install, and what is missing. Run before
+                                 # installing, this lists everything and exits non-zero --
+                                 # that is the honest answer, not a failure.
 python install.py
 momasplat check                  # what is missing, and what for
 ```
