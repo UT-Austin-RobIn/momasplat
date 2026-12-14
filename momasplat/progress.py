@@ -10,6 +10,8 @@ than inferred from a count.
 from __future__ import annotations
 import glob, json, os, time
 
+from .config import ARM_REACH_M, CENTROID_Z_MIN_M, CENTROID_Z_MAX_M
+
 STAGES = ("sampler", "ik", "composite", "video", "h5")
 
 
@@ -84,16 +86,15 @@ def summarise(run: str) -> dict:
                 ax, ay = anchors.get(demo, (0.0, 0.0))
                 dist_xy = float(((c[0] - ax) ** 2 + (c[1] - ay) ** 2) ** 0.5)
                 why = []
-                # TIAGo's arm cannot reach much past ~1 m; the object must be on a surface.
-                # The recorded demonstration DID reach it, so a centroid out of reach is a
-                # bridge error, not a property of the capture.
-                if dist_xy > 1.1:
+                # See config.ARM_REACH_M: the recorded demonstration DID reach the object,
+                # so a centroid out of reach is a bridge error, not a capture property.
+                if dist_xy > ARM_REACH_M:
                     why.append(f"{dist_xy:.2f} m from the base anchor "
-                               f"({ax:.2f}, {ay:.2f}) -- the arm reaches <~1 m, and the "
-                               "recorded demo reached it")
-                if c[2] < 0.2:
+                               f"({ax:.2f}, {ay:.2f}) -- the arm reaches ~{ARM_REACH_M:.1f} m, "
+                               "and the recorded demo reached it")
+                if c[2] < CENTROID_Z_MIN_M:
                     why.append(f"z = {c[2]:.2f} m (below/at the floor)")
-                if c[2] > 2.0:
+                if c[2] > CENTROID_Z_MAX_M:
                     why.append(f"z = {c[2]:.2f} m (above the robot)")
                 rows[demo] = {"centroid_sim": [round(v, 4) for v in c],
                               "dist_xy_m": round(dist_xy, 4),

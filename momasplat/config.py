@@ -13,6 +13,19 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIGS = os.path.join(HERE, "configs")
 _VAR = re.compile(r"\$\{(\w+)\}")
 
+# ── Robot bounds the plausibility checks share ──────────────────────────────────────────────
+# TIAGo's left arm reaches a little under a metre from the base, so a bridged object centroid
+# further out than this cannot be grasped -- and the RECORDED demonstration did grasp it, which
+# is what makes an out-of-reach centroid a BRIDGE error rather than a property of the capture.
+# It lives here because two checks read it, `bridge`'s verification and `status`'s per-demo
+# table, and each used to carry the number itself -- in its condition and again in its message.
+ARM_REACH_M = 1.1
+
+# A centroid outside this height band is not on any surface the robot works at: below is the
+# floor or through it, above is over the robot's own head. Both are the shape of failure that
+# once put a real centroid 2.7 m BELOW the floor and was read as a sampler problem for weeks.
+CENTROID_Z_MIN_M, CENTROID_Z_MAX_M = 0.2, 2.0
+
 
 def _deep_merge(a: dict, b: dict) -> dict:
     """b wins. Nested dicts merge; lists replace wholesale."""

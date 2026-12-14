@@ -846,7 +846,7 @@ def _bridge_cmd(args):
                 # every candidate base pose is chosen to face the object and the arm has to
                 # reach it. A bridge can place the object near the hand's FK position and still
                 # put it out of reach of the base if the rotation is off.
-                if dbase < 1.1:
+                if dbase < config.ARM_REACH_M:
                     _v = "within arm reach"
                 else:
                     _v = ("OUT OF REACH -- the sampler will reject every candidate pose, "
