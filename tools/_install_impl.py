@@ -598,7 +598,7 @@ def apply_upstream_patches() -> None:
 
 
 def fetch_checkpoints(skip: bool) -> None:
-    """Download the SAM-2 and GroundingDINO weights.
+    """Download the SAM-2, GroundingDINO and VGGT tracker weights.
 
     These are not in any repository -- they are hundreds of megabytes each, and the VGGT
     tracker is 4.7 GB -- and nothing else fetches them. Without them the install completes and
@@ -1045,10 +1045,12 @@ def main() -> int:
                 sys.exit("install.py: the torch install did not take; stopping before the "
                          "steps that compile against it.")
         elif a.fix_torch:
-            # The documented order reaches here EVERY time: BEHAVIOR-1K's setup.sh installs the
-            # pin only under --new-env, so an environment you made yourself ends up on whatever
-            # isaacsim resolves. Replacing torch after Isaac is installed is safe -- omnigibson
-            # still imports and torch.cuda.is_available() comes back True.
+            # The repair path. The documented order now pins torch BEFORE setup.sh, which
+            # leaves it alone (measured), so this runs only for someone who skipped that step:
+            # setup.sh installs the pin itself only under --new-env, so an environment you made
+            # yourself otherwise ends up on whatever isaacsim resolves. Replacing torch after
+            # Isaac is installed is safe -- omnigibson still imports and
+            # torch.cuda.is_available() comes back True.
             print("\n== torch ==")
             print(f"  --fix-torch: replacing torch {found} with the pinned 2.6.0+cu124 "
                   "(~2.5 GB):")

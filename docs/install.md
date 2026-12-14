@@ -122,8 +122,9 @@ python install.py
 
 It installs splatting, COLMAP, segmentation and object reconstruction into whichever
 environment owns the interpreter you ran it with, applies our patches to the upstream
-repositories we cannot fork, fetches the SAM-2 and GroundingDINO weights (~2.5 GB), and verifies
-each step. It stops at the first failure, because that step's own error is the one worth
+repositories we cannot fork, fetches the model weights (**~7.5 GB**: SAM-2 1.5 GB,
+GroundingDINO 1.6 GB and the VGGT tracker 4.7 GB, which is the object stage's bundle
+adjustment and the long one), and verifies each step. It stops at the first failure, because that step's own error is the one worth
 reading; run it again afterwards and what already succeeded is skipped.
 
 A few things worth knowing:
