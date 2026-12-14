@@ -110,16 +110,20 @@ def main():
     benign = {p for p in subs
               if os.path.exists(os.path.join(root, "patches", f"{os.path.basename(p)}.patch"))
               and worktree_dirty_only(root, p)}
-    repos = [("(parent)", root)] + [(p, os.path.join(root, p)) for p in subs]
+    # The label is also pasted into a `cd ... && git push` line, so it must be a real
+    # path, not a placeholder: "cd (parent)" is not a command anyone can run.
+    repos = [(root, root)] + [(p, os.path.join(root, p)) for p in subs]
 
+    sub_problems = 0
     for name, repo in repos:
         if not os.path.isdir(os.path.join(repo, ".git")) and not os.path.isfile(os.path.join(repo, ".git")):
             print(f"  {name}: not initialised (no .git) -- a clone would get an empty directory")
             problems += 1
+            sub_problems += repo != root
             continue
 
         notes = []
-        dirty = dirty_tracked(repo, benign if name == "(parent)" else ())
+        dirty = dirty_tracked(repo, benign if repo == root else ())
         if dirty:
             # A modified vendored repo is not automatically a defect. Repos we do not fork
             #   ship their changes through patches/<name>.patch, which is the designed path;
@@ -127,7 +131,7 @@ def main():
             #   that known-good case -- a check that fires on a correct setup is worse than
             #   no check, which this project has learned twice.
             patch = os.path.join(root, "patches", f"{os.path.basename(name)}.patch")
-            if name != "(parent)" and os.path.exists(patch):
+            if repo != root and os.path.exists(patch):
                 print(f"  {name}: {len(dirty)} tracked file(s) modified, captured in "
                       f"patches/{os.path.basename(name)}.patch -- the designed path, not a defect.")
                 print( "      (Re-export the patch if you changed these since it was written.)")
@@ -155,11 +159,15 @@ def main():
                 _remote, _branch = upstream.split("/", 1)
                 notes.append(f"      push with:  cd {name} && "
                              f"git push {_remote} HEAD:{_branch}")
-                notes.append(f"      ({_branch} is the branch .gitmodules tracks -- pushing to "
-                             f"any other name leaves it stale)")
+                if repo != root:
+                    # Only a submodule has a .gitmodules entry pinning its branch; for the
+                    # parent the branch is simply its own upstream.
+                    notes.append(f"      ({_branch} is the branch .gitmodules tracks -- pushing "
+                                 f"to any other name leaves it stale)")
 
         if notes:
             problems += 1
+            sub_problems += repo != root
             print(f"  {name}")
             for n in notes:
                 print(f"    {n}")
@@ -171,6 +179,7 @@ def main():
             continue
         if not branches:
             problems += 1
+            sub_problems += 1
             print(f"  {path}: the parent records commit {sha}, which is on no pushed branch "
                   f"of the submodule.")
             print( "    A clone of the parent will fail to check this submodule out. Push the "
@@ -180,7 +189,12 @@ def main():
         print("a clone would get exactly what is here: nothing uncommitted, nothing unpushed.")
         return 0
     print(f"\n{problems} place(s) where a clone would differ from this working tree.")
-    print("Push submodules before the parent -- a parent pushed first leaves a dangling gitlink.")
+    # Only worth saying when a submodule actually has something to push. Printed
+    # unconditionally it is advice about a step the reader does not have to take, which makes
+    # the real instruction above it harder to find.
+    if sub_problems:
+        print("Push submodules before the parent -- a parent pushed first leaves a dangling "
+              "gitlink.")
     return 1
 
 
