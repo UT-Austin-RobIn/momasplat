@@ -2,8 +2,10 @@
 
 Twelve commands. Reconstruction runs once per capture; the rest run once per demonstration.
 
-Every command takes `--domain`, which names a config in `configs/`. Simulated and real captures
-use the same commands.
+Commands that act on a *capture* take `--domain`, which names a config in `configs/`
+(`new-variant` spells it `--recon`). Commands that act on a finished *run* — `verify`, `video`,
+`status` — take `--run` instead, and `check` takes neither. Simulated and real captures use the
+same commands.
 
 ## Reconstruction
 
