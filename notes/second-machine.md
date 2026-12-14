@@ -22,6 +22,12 @@ GPU-hungry half — has no Isaac dependency at all. Only the final generation st
 | **generation** | `scripts/generate.py` | **yes** |
 | verify / export | `scripts/verify.py`, `scripts/export_video.py` | no |
 
+These are the per-stage scripts the `momasplat` command wraps, named directly here because the
+import analysis below is about them. `momasplat reconstruct --step prep` and
+`python scripts/preprocess.py` run the same code; use whichever you prefer, and prefer the
+`momasplat` form if you followed [the install page](../docs/install.md) — it resolves the
+environment's interpreter for you.
+
 Verified 2026-12-14 by walking imports transitively from the script each stage actually
 launches, which is the only way to settle it -- the stages are dispatched as SUBPROCESSES, so
 following imports from `scripts/*.py` reaches nothing and would wrongly clear generation too:
