@@ -387,6 +387,7 @@ def _uncovered(cfg) -> str | None:
     return None
 
 
+# ── Argument parsing helpers ──────────────────────────────────────────────────────────────
 def yaml_val(v: str):
     """Parse one `--set` value as YAML, falling back to the literal string.
 
@@ -1106,6 +1107,7 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+# ── Entry point ───────────────────────────────────────────────────────────────────────────
 def main(argv=None):
     """Parse the command line and dispatch to a subcommand.
 

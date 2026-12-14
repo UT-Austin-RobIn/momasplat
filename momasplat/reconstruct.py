@@ -44,6 +44,7 @@ def _find_conda(configured):
     return _cfg.find_conda(configured)
 
 
+# ── Config resolution ─────────────────────────────────────────────────────────────────────
 def load(domain: str) -> dict:
     # Accept the config's own stem as well as the short name: the files are called
     # `recon_sim.yaml`, so `--domain recon_sim` is a reasonable thing to type and used to build
@@ -191,6 +192,7 @@ def _write(path: str, body: dict) -> str:
     return path
 
 
+# ── Per-stage config emission ─────────────────────────────────────────────────────────────
 def step_config(cfg: dict, step: str, out_dir: str) -> str:
     """Emit the per-step YAML in the shape that step's script actually reads.
 
@@ -789,6 +791,7 @@ def _object_failure_hint(cfg: dict, domain: str) -> None:
     print("[momasplat]   only the single best one, then re-run --step object --force.")
 
 
+# ── Stage runner ──────────────────────────────────────────────────────────────────────────
 def run(domain: str, step: str, dry: bool = False, gpu: str | None = None,
         assume_verified: bool = False, force: bool = False) -> int:
     """Run one reconstruction stage, or every stage in order.

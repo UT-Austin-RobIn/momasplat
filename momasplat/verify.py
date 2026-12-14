@@ -146,6 +146,7 @@ The coherence check below asks only whether the rendered object sits on the rend
     return gm, rm, dm, len(rows)
 
 
+# ── The three gates ───────────────────────────────────────────────────────────────────────
 def run(run_dir: str) -> int:
     """Score a finished generation run's poses and print the three gates.
 

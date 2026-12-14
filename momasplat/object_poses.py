@@ -30,6 +30,7 @@ import sys
 import numpy as np
 
 
+# ── Pose and rotation helpers ─────────────────────────────────────────────────────────────
 def _c2w(im):
     T = np.eye(4)
     T[:3, :3] = im.cam_from_world.rotation.matrix()
@@ -111,6 +112,7 @@ def _tol_units(cfg, tol_m, what):
     return _LEGACY_TOL_UNITS
 
 
+# ── Paper 6.3 -- where the object stands ──────────────────────────────────────────────────
 def _triangulate_from_approach(cfg, demo, scene, offset, g_lo, intr):
     """Object centre by mask-ray triangulation over the demo's driving approach (paper 6.3).
 
@@ -670,6 +672,7 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
             "iou": bi, "ckpt": dst}
 
 
+# ── Paper 6.4 -- the carry trajectory ─────────────────────────────────────────────────────
 def build(cfg: dict, demo: str, out: str | None = None) -> str:
     """Write anchor-free object poses for `demo`, reading every path from `cfg`.
 
