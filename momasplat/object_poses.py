@@ -299,14 +299,8 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
         Pt, n_rays, resid = tri
         base_plane, H_plane = base, H
         # Take only the DEPTH from the triangulation -- that is what camera parallax actually
-        # measures -- and keep the base ON THE MASK-BOTTOM RAY, so the model's bottom lands on
-        # the mask bottom while solve_H() puts its top on the mask top. Both ends then match
-        # the recorded silhouette, which is what paper 6.3's placement-by-mask asks for.
-        # The previous form, `base = Pt - 0.5*H*up`, treated the triangulated point as the
-        # object's MID-HEIGHT. It is the mask CENTROID, and a bottle's centroid sits below its
-        # mid-height because the body is fat and the neck is thin -- so H came out too large
-        # and the model hung below the object. MEASURED on sim demo_8: the placed model
-        # projected 498 px against a 391 px recorded mask (1.27x) and rendered 1.50x too tall.
+        # measures -- and keep the base ON THE MASK-BOTTOM RAY, so the model's ...
+        # Detail: notes/implementation-notes.md → _support_plane_placement()
         axis = Rwc @ np.array([0.0, 0.0, 1.0])
         depth_tri = float((Pt - C) @ axis)
         den_ax = float(r_bot @ axis)
@@ -340,23 +334,8 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
     op = torch.sigmoid(sp["opacities"]).numpy().ravel()
     core = mu[op > 0.5]
 
-    # Drop far outliers before anything measures this cloud. Every extent taken from `core`
-    # -- the height scale_for() solves, the long axis, the projected silhouette -- is inflated
-    # by a handful of high-opacity Gaussians a long way from the object, and the 1-99 percentile
-    # spread scale_for() uses cannot see past them when they are ~1% of the model.
-    #
-    # MEASURED on the real tree's paper-faithful object model (`iou_threshold: 0.8`): 1.1% of
-    # its core reaches radius 400 where the object itself spans ~1.3, so the bottle read as
-    # 6.22 units tall instead of 2.36, the solved scale came out 3.9x too small, and the
-    # placement scored IoU 0.005 with every candidate rotation inside 0.003 of every other --
-    # the signature of a model that cannot match the mask at any orientation.
-    #
-    # The cut is calibrated to be a NO-OP on the models that already place well rather than
-    # argued for on the broken one: it drops EXACTLY ZERO Gaussians from the shipped real
-    # (IoU 0.5) and sim_scratch_v2 object models, whose cores reach 2.3x and 3.8x their own
-    # median radius, and 1.1% from the IoU 0.8 model, taking its height to 2.363 against the
-    # working arm's 2.309 -- two reconstructions agreeing on the object's size, which is the
-    # corroboration that 2.3 is right and 6.2 was the artefact.
+    # Drop far outliers before anything measures this cloud.
+    # Detail: notes/implementation-notes.md → _support_plane_placement()
     if len(core) == 0:
         raise SystemExit(
             f"[momasplat] {demo}: this object checkpoint has NO gaussian above opacity 0.5, so "
@@ -386,27 +365,15 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
               f"object's measured height and with it every scale derived from it")
         core = core[_keep]
 
-    # Solve the scale per candidate rotation, not once on the unrotated model. The model's
-    # extent along the scene vertical equals the object's height only if its long axis is
-    # already vertical; the upright prior below then rotates the long axis onto the vertical,
-    # so a single scale would size a tilted model by its foreshortened projection and stand it
-    # up inflated by 1/cos(tilt). Near-vertical models hide this; a 74-deg tilt inflated one
-    # bottle from 27 cm to 69 cm.
+    # Solve the scale per candidate rotation, not once on the unrotated model.
+    # Detail: notes/implementation-notes.md → _support_plane_placement()
     def scale_for(R):
         """The scale that makes this rotation's model exactly H tall along the scene vertical."""
         p = (R @ core.T).T @ up
         return H / float(np.percentile(p, 99) - np.percentile(p, 1))
 
-    # The upright prior (see notes/deviations.md). This placement fixes position and scale but
-    # inherits rotation from the 6.3 Sim(3), so a capture whose 6.3 rotation is wrong cannot be
-    # rescued by sliding the model at any position. The object stands on a surface, so its long
-    # axis should be vertical.
-    #
-    # It is selected, not assumed: the identity rotation is among the candidates and the winner
-    # is whichever scores best against the recorded mask, so this never overrides a 6.3 rotation
-    # that was already right. The winner goes into T_WO_ref rather than the checkpoint -- the
-    # renderer applies T_WO to the whole splat, so Gaussian orientations come along and no
-    # quaternion surgery is needed.
+    # The upright prior (see notes/deviations.md).
+    # Detail: notes/implementation-notes.md → _support_plane_placement()
     def _rot(axis, ang):
         a = np.asarray(axis, float); a = a / np.linalg.norm(a)
         K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
@@ -428,15 +395,8 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
     tilt = np.degrees(np.arccos(np.clip(long_axis @ up, -1, 1)))
     R_cands = [("as reconstructed", np.eye(3))]
     # MOMASPLAT_UPRIGHT_PRIOR=0 drops the prior entirely, leaving the 6.3 rotation as the only
-    # candidate -- i.e. paper-faithful §6.3, with no prior of ours. It is a switch rather than a
-    # paragraph because whether the prior is load-bearing depends on the reconstruction, and the
-    # only way to find out on YOUR capture is to run it both ways and compare the two IoUs.
-    # MEASURED 2026-12-03, placement IoU vs the RECORDED mask, one variable changed:
-    #     real demo_59 (real_scratch)    prior ON 0.899   prior OFF 0.899   -> INERT here
-    #     sim  demo_8  (scratch_sim_v2)  prior ON 0.838   prior OFF 0.775   -> LOAD-BEARING
-    # So it earns its place on sim and does nothing on real, which is why it stays ON by
-    # default and is a switch rather than a removal. Do not generalise either row: whether the
-    # prior helps is a property of how good that tree's 6.3 rotation already is.
+    # candidate -- i.e.
+    # Detail: notes/implementation-notes.md → _support_plane_placement()
     if os.environ.get("MOMASPLAT_UPRIGHT_PRIOR", "1") != "0":
         R_al = _align(long_axis, up)
         for k in range(12):
@@ -445,17 +405,8 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
         print("[momasplat] MOMASPLAT_UPRIGHT_PRIOR=0: upright prior OFF, "
               "using the 6.3 rotation as reconstructed (paper-faithful)")
 
-    # ---- THE OBJECT IS ONLY DEFINED FROM THE BEARINGS ITS RECONSTRUCTION SAW. ----
-    # The upright prior is free to spin a near-axisymmetric object about the vertical, and the
-    # silhouette cannot object -- every yaw of a bottle has nearly the same outline. So the
-    # search will happily pick a yaw that turns an UNOBSERVED face toward the renderer, which
-    # renders as a smear while scoring WELL on IoU. MEASURED on sim demo_8: the yaw the
-    # silhouette picked put the render camera 74.2 deg from the nearest object-BA camera, with
-    # ZERO cameras within 25 deg, and rendered a smear; the yaw 80 deg away sat 13.0 deg out
-    # with 79 cameras within 25 deg and rendered a clean bottle. The IoU preferred the smear
-    # (0.776 vs 0.591) -- the inverted ranking this project keeps meeting.
-    # The envelope needs no ground truth and no known-good tree: it is the reconstruction's own
-    # cameras, in the frame the model is stored in.
+    # ---- THE OBJECT IS ONLY DEFINED FROM THE BEARINGS ITS RECONSTRUCTION SAW.
+    # Detail: notes/implementation-notes.md → _support_plane_placement()
     _ba_dirs = None
     try:
         import pycolmap as _pyc
@@ -496,11 +447,8 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
         return float((mb & rb).sum()) / max(int((mb | rb).sum()), 1)
 
     # A bottle is nearly a body of revolution, so MANY yaws give almost the same silhouette --
-    # the IoU cannot tell them apart, and it happily picks one that shows a side of the model
-    # the capture never saw properly, which renders as a smear. Colour can tell them apart:
-    # the bottle carries distinct bands. Score each candidate against the RECORDED FRAME, which
-    # is this project's standing non-circular test, using the splat's own view-INDEPENDENT DC
-    # colour so no renderer and no view direction enters.
+    # the IoU cannot tell them apart, and it happily picks one that shows ...
+    # Detail: notes/implementation-notes.md → _support_plane_placement()
     _rgb_path = os.path.join(cfg["il_frames_dir"], demo, "rgb", f"{gref - offset:06d}.png")
     _rec_rgb = cv2.imread(_rgb_path)
     _sh0 = None
@@ -583,15 +531,7 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
 
     # Screen all candidates on a coarse slide, then FULLY refine the best few and decide on the
     # refined score.
-    # Screen with the coarse score, but decide on the refined one: for a model that is already
-    # near-vertical the candidates are nearly equivalent and the cheap proxy ranks them wrongly.
-    # Drop rotations that face a side the reconstruction never observed, BEFORE scoring the
-    # silhouette -- the silhouette is what cannot tell them apart. 35 deg sits between the
-    # measured 13 deg (renders clean) and 74 deg (renders a smear).
-    # Tunable because the right value depends on how widely the capture orbits the object: a
-    # capture with a genuinely wide baseline can afford a tighter cut, and one as collinear as
-    # the real capture here (2.7 deg median view angle) has almost no envelope to work with.
-    # MOMASPLAT_OBS_MAX=999 disables the filter, which is how it was A/B'd against the controls.
+    # Detail: notes/implementation-notes.md → _support_plane_placement()
     _OBS_MAX = float(os.environ.get("MOMASPLAT_OBS_MAX", "35"))
     if _ba_dirs is not None:
         _keep = [(n, R) for n, R in R_cands if observed_bearing(R) <= _OBS_MAX]
@@ -613,17 +553,8 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
 
     screen = sorted(((place_with(R, n_coarse=17, refines=0)[0], name, R) for name, R in R_cands),
                     key=lambda t: -t[0])
-    # The as-reconstructed rotation is always refined, never screened out. That is what makes
-    # "the upright prior cannot make a placement worse" true rather than intended -- but it is
-    # only half of it: the refinement must also be the SAME for every candidate, which it was
-    # not until the scale sweep was equalised below. Both halves are needed.
-    # Keep more candidates than the silhouette alone would justify. On a near-axisymmetric
-    # object the silhouette genuinely cannot separate yaws -- measured, the WRONG face scored
-    # 0.776 against the right one's 0.591 -- so the screen's ranking is close to arbitrary among
-    # them. What separates them is the observed-bearing filter above, applied BEFORE this screen;
-    # carrying several candidates forward keeps the full refine from being decided by that noise.
-    # (A colour tie-break against the recording was tried here and REVERTED: it also ranked
-    # backwards, putting its minimum at a face 89 deg from any camera. See the note below.)
+    # The as-reconstructed rotation is always refined, never screened out.
+    # Detail: notes/implementation-notes.md → _support_plane_placement()
     finals, chosen = [], []
     for _, name, R in screen:
         if name == "as reconstructed" or len(chosen) < 5:
@@ -632,12 +563,8 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
             break
     if not any(n == "as reconstructed" for n, _ in chosen):
         chosen.append(("as reconstructed", np.eye(3)))
-    # Every candidate gets the same search, scale included. The scale sweep used to be applied
-    # only to the winner of the cheap screen, so a candidate's score depended on which other
-    # candidates happened to be in the list: on real demo_59 the identity rotation scored 0.844
-    # beside the upright candidates and 0.899 alone, so the pipeline shipped the worse rotation
-    # because the better one was never given a sweep. A coarse scale grid here makes the
-    # comparison fair; the winner still gets the fine sweep.
+    # Every candidate gets the same search, scale included.
+    # Detail: notes/implementation-notes.md → _support_plane_placement()
     K_SCREEN = np.linspace(0.65, 1.40, 6)
     for name, R in chosen:
         bi_, ba_, bb_, sh_, sc_ = place_with(R, n_coarse=21, refines=1, k_grid=K_SCREEN)
@@ -645,17 +572,7 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
     finals.sort(key=lambda t: -t[0])
 
     # NOT DONE: separating silhouette-equivalent rotations by COLOUR against the recording.
-    # It is the obvious idea and it RANKS BACKWARDS. Calibrated on a known positive -- v2's
-    # placement renders a crisp bottle, so the camera direction it yields in the model's frame
-    # is the good face -- a fine yaw sweep on sim demo_8 put the colour minimum at yaw 290,
-    # whose face is 89.4 deg from the good one (the worst available), while the best face
-    # (yaw 80, 17.8 deg) scored nearly WORST on colour. Projecting sparse DC colours and
-    # comparing inside the mask rewards whichever rotation happens to spray more mid-tone
-    # pixels, not the one that looks right. `appearance()` above is left in place, unused, so
-    # the next person can see what was tried; do not wire it in without re-running that sweep.
-    # The real defect it was papering over is the 6.3 rotation: when that fit is weak, the
-    # upright prior is free to spin the object about the vertical and the silhouette of a
-    # near-axisymmetric object cannot object.
+    # Detail: notes/implementation-notes.md → _support_plane_placement()
 
     # Only now fit the scale, on the chosen rotation: scale and yaw are near-independent, so
     # sweeping scale for every candidate costs 15x for nothing.
@@ -852,18 +769,8 @@ def build(cfg: dict, demo: str, out: str | None = None) -> str:
     if mref is None:
         raise SystemExit(f"momasplat: no usable object mask at the gauge frame {gref}")
 
-    # ---- IS `scene_up` ACTUALLY UP? Project it into this frame and ask the recorded mask. ----
-    # Everything below inherits this vector: the upright prior stands the model along it, the
-    # height solve measures along it, and the slide happens on the plane normal to it. A wrong
-    # one produces exactly the symptoms that look like a bad reconstruction -- "long axis N deg
-    # off the scene vertical", a slide that runs to its search boundary, a middling IoU -- and
-    # it is otherwise SILENT. On runs/scratch_sim_v2 a vector 71.6 deg out held the placement at
-    # IoU 0.392; correcting it gave 0.761 with no other change.
-    # The object stands upright on a surface, so in a frame where it is visible the scene
-    # vertical must project along the mask's own long axis. That is a non-circular check: it
-    # compares the config against the RECORDING, not against another estimator. Two estimators
-    # agreeing is what produced the bad value in the first place -- both read only camera
-    # CENTRES, and a drive is nearly a straight line, so both shared the same blind spot.
+    # ---- IS `scene_up` ACTUALLY UP?
+    # Detail: notes/implementation-notes.md → build()
     try:
         _m = cv2.imread(os.path.join(cfg["il_frames_dir"], demo, "masks_0",
                                      f"{gref - offset:06d}.png"), 0)
@@ -884,12 +791,8 @@ def build(cfg: dict, demo: str, out: str | None = None) -> str:
         _tx = _xs[_ys < _ys.min() + 15].mean(); _bx = _xs[_ys > _ys.max() - 15].mean()
         _mang = np.degrees(np.arctan2(-(_ys.min() - _ys.max()), (_tx - _bx)))
         _off = abs(((_ang - _mang + 180) % 360) - 180)
-        # Compare the LINE, not the direction. `_support_plane_placement` resolves the sign
-        # itself (it picks whichever sense moves the projected top UP the image), so a config
-        # carrying a down-pointing vector is CORRECT and reads ~180 deg here. configs/real.yaml
-        # does exactly that: 176.4 deg raw, at a known-good IoU of 0.850. Without this fold the
-        # check calls the best-placed tree in the project wrong -- which is why a new gate gets
-        # calibrated on a known POSITIVE and a known NEGATIVE before it is trusted.
+        # Compare the LINE, not the direction.
+        # Detail: notes/implementation-notes.md → build()
         _off = min(_off, 180.0 - _off)
         print(f"[momasplat] {demo}: scene_up lies {_off:.1f} deg from the direction the RECORDED "
               f"object stands in the gauge frame (scene_up {_ang:.1f} deg, mask {_mang:.1f} deg)")
@@ -910,17 +813,8 @@ def build(cfg: dict, demo: str, out: str | None = None) -> str:
           f"(mask height {mref[2]:.0f} px), object height {place['H']:.4f} units, "
           f"model scale {place['scale']:.4f}")
 
-    # ---- THE CAMERA GENERATION WILL ACTUALLY RENDER FROM. ----
-    # The gauge is deliberately a pre-grasp APPROACH frame (see above), while generation reads
-    # `scene_poses`, which on a parked base is ONE registered pose of the MANIPULATION window
-    # repeated over the episode. Those are two different cameras whenever the head or base
-    # moves between the approach and the start of manipulation -- and the object trajectory is
-    # stored RELATIVE to a camera, so composing it against the gauge while the renderer uses
-    # the other displaces the object by the whole camera difference.
-    # MEASURED on sim demo_8, whose head turns ~6 deg in the single frame at manipulation
-    # start: the rendered object landed 130 px from the recorded mask (IoU 0.12) while the
-    # placement itself was right (0.71 against the same mask from the renderer's camera).
-    # This is the "derived under one transform, consumed under another" class of defect.
+    # ---- THE CAMERA GENERATION WILL ACTUALLY RENDER FROM.
+    # Detail: notes/implementation-notes.md → build()
     RC = {}
     try:
         _sp = np.load(cfg["scene_poses"])

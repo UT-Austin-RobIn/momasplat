@@ -56,12 +56,8 @@ def summarise(run: str) -> dict:
     if os.path.isfile(cj):
         try:
             cen = json.load(open(cj))
-            # ★ MEASURE FROM THE BASE, NOT FROM THE FRAME ORIGIN. This used to assume the base
-            #   sits at the origin of its own odometry frame, which holds on the real capture
-            #   (its anchor reads x -0.001, y 0.006) and NOT on sim, whose anchor is
-            #   (0.689, 0.851) with a yaw of -33 deg. On sim the check was therefore measuring
-            #   a distance from an arbitrary point and could not see an object placed out of
-            #   reach. The sampler writes the anchor into base_delta_ik_perturbed.json.
+            # ★ MEASURE FROM THE BASE, NOT FROM THE FRAME ORIGIN.
+            # Detail: notes/implementation-notes.md → summarise()
             anchors = {}
             try:
                 _d = json.load(open(os.path.join(run,

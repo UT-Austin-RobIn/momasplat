@@ -90,15 +90,8 @@ def _pose_gap(mask_dir, frames_pose_dir, fracs):
         ocy, ocx = float(ys.mean()), float(xs.mean())
         d = cv2.distanceTransform(1 - rob, cv2.DIST_L2, 3)
         # The SIGNED VERTICAL offset to the nearest robot pixel, which the unsigned gap above
-        # cannot express. Negative means the robot sits ABOVE the object -- the "gripper floats
-        # over the cap" defect. Calibrated on four poses that were looked at, same run:
-        #     origin   gap  6.7  vertical  +6.2     good
-        #     -2.8 deg gap 54.3  vertical  +4.1     good
-        #    +12.2 deg gap 34.1  vertical -33.4     BROKEN
-        #    +15.1 deg gap 29.8  vertical -20.0     BROKEN
-        # Note the gap RANKS THESE BACKWARDS -- the good -2.8 deg pose has the largest gap of
-        # the four. The sign of the vertical offset separates them cleanly where the gap does
-        # not, which is the same degeneracy that made this check pass broken poses before.
+        # cannot express.
+        # Detail: notes/implementation-notes.md → _pose_gap()
         ry, rx = np.nonzero(rob)
         dy = float(ry[int(np.argmin(np.hypot(rx - ocx, ry - ocy)))] - ocy)
         out.append((float(d[int(ocy), int(ocx)]), npx, float(rob.mean()), dy))
@@ -226,17 +219,8 @@ def run(run_dir: str) -> int:
     else:
         print(f"            origin = {ref:.0f} px, and that is the reference (it reproduces "
               "the recording)")
-    # Judge the gap against the object's own size. The equivalent radius sqrt(area/pi) is the
-    # natural scale -- a gap of one radius means the gripper has left the object entirely --
-    # and a fixed pixel cutoff cannot survive a change of resolution, object or camera
-    # distance.
-    # The gap is meaningless once the arm fills the frame: it has passed poses at 19-21 px,
-    # better than a visibly good 47 px pose, in which the gripper was nowhere near the object.
-    # When the robot covers a fifth of the frame instead of a twelfth, every point is near the
-    # robot and the metric cannot fail -- the tell was that the two worst poses scored the
-    # smallest gaps. The cut is 1.4x the origin's coverage, calibrated on poses that were
-    # looked at: good 0.91/0.95/1.00x, broken 1.68/2.21/2.72x. Above it the honest answer is
-    # that the check cannot judge the pose, not that the pose is fine.
+    # Judge the gap against the object's own size.
+    # Detail: notes/implementation-notes.md → run()
     cov0 = None
     for yaw, gap, npx, lab, cov, _dy in results:
         if abs(yaw) < 1e-6:

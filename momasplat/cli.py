@@ -143,12 +143,8 @@ def _gen(args):
                   f"{cfg.get('delta_scale')} -- the bridge measured it.")
             cfg["delta_scale"] = float(_ds)
 
-    # A DRY RUN MUST NOT WRITE. This used to call config.write() unconditionally, ~70 lines
-    # above the --dry-run check, so `generate --dry-run` dropped a resolved config into the run
-    # directory -- and because the path is derived from the run name, a dry run of a demo that
-    # was ALREADY GENERATING overwrote the live run's config.yaml underneath it. Measured
-    # 2026-11-02: a dry run at 17:24 replaced a 16:24 run's config, reverting the two sampling
-    # keys that run had been launched with.
+    # A DRY RUN MUST NOT WRITE.
+    # Detail: notes/implementation-notes.md → _gen()
     if args.dry_run:
         path = cfg["ik_unified_config"]
     else:
@@ -209,11 +205,7 @@ def _gen(args):
         env["SCENE_UNITS_PER_METRE"] = str(cfg["scene_units_per_metre"])
         env["SCENE_UP"] = ",".join(str(x) for x in cfg["scene_up"])
         # Derive the camera offset from head_fk rather than the config's guesses.
-        # `_metric_novel_pose` rotates the camera about the base, reconstructing the base by
-        # subtracting this offset, so an error here is zero at dyaw=0 and grows with the yaw.
-        #
-        # The fallback keys are read with .get() and must stay optional: a derived value must
-        # not depend on the existence of the guess it replaces.
+        # Detail: notes/implementation-notes.md → _gen()
         off = _cam_offset_from_fk(cfg)
         guess = (cfg.get("cam_fwd_m"), cfg.get("cam_height_m"))
         if off:
@@ -651,13 +643,8 @@ def _bridge_cmd(args):
     k = int(np.where(fi == g)[0][0])
 
     h5p = os.path.join(cfg["h5_demo_dir"], f"{args.demo}.h5")
-    # ★ DERIVE THE OFFSET RATHER THAN ASKING FOR IT. A wrong --offset is SILENT: it anchors on
-    #   the wrong frame of the demo and the bridge comes out wrong with no error. The mapping
-    #   was settled by image matching -- comparing shared_frames_merged/<global> against
-    #   il_frames_padded/<demo>/rgb/<local> -- and for a manipulation demo it is
-    #       block_start = global_start_end_frames[demo][2] - man_start_index
-    #   which is what `scene-up` already uses. Three other derivations were tried and measured
-    #   wrong, so this is the measured one and not a guess. --offset still overrides.
+    # ★ DERIVE THE OFFSET RATHER THAN ASKING FOR IT.
+    # Detail: notes/implementation-notes.md → _bridge_cmd()
     _derived = None
     if args.offset is None:
         try:
@@ -738,14 +725,9 @@ def _bridge_cmd(args):
         print(f"[momasplat] point `sim3_json` in configs/"
               f"{args.variant if getattr(args, 'variant', None) else args.domain}.yaml at it.")
 
-    # ---- CHECK: back-project the object into the robot's frame and see whether it lands in the
-    # hand. Prefer the object-pose file the run will actually use: it encodes the placement
-    # generation applies, so the check tests the real thing. The 6.3-aligned cloud is a
-    # fallback, and on some captures its own placement is well off (see docs/troubleshooting.md), so a
-    # check built on it can score a correct bridge as wrong.
-    #
-    # Never a run's centroids.json: that is written by a previous generation run, so with
-    # --variant it can hold a centroid from a different scene entirely. Print the source.
+    # ---- CHECK: back-project the object into the robot's frame and see whether it lands in
+    # the hand.
+    # Detail: notes/implementation-notes.md → _bridge_cmd()
     cen, src = None, None
     for osrc in (cfg.get("object_sources") or []):
         op = osrc.get("object_poses")
@@ -757,14 +739,8 @@ def _bridge_cmd(args):
                 _si = {int(f): i for i, f in enumerate(_s["frame_indices"])}
                 _shared = sorted(set(_oi) & set(_si))
                 if _shared:
-                    # Score where the object is actually held. At the start of manipulation
-                    # the gripper has not grasped yet, so report the closest approach over the
-                    # trajectory and name its frame rather than one arbitrary frame.
-                    #
-                    # Score at T_WO @ model_centroid, not at T_WO[:3,3]. The translation is
-                    # where the model's coordinate origin lands, and that origin is an
-                    # arbitrary SfM gauge point tens of centimetres from the object itself, so
-                    # scoring it puts a long lever on every rotation error.
+                    # Score where the object is actually held.
+                    # Detail: notes/implementation-notes.md → _bridge_cmd()
                     _mc = None
                     try:
                         import torch as _t

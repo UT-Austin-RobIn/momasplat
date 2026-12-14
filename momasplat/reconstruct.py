@@ -93,12 +93,8 @@ def _env(cfg: dict) -> dict:
     # fails.
     if cfg.get("nav_all_clips"):
         e["MOMA_NAV_ALL_CLIPS"] = "1"
-    # The capture's own intrinsics must reach COLMAP. `reconstruct_sparse.sh` falls back to a
-    # hardcoded "1507.21, 1508.42, 960, 540" and the mapper runs with
-    # --Mapper.ba_refine_focal_length 0, so a capture whose focal differs is reconstructed with
-    # the wrong camera and can never correct it. One of our own trees came out 3.1% off this
-    # way: the CLI wrote intrinsics.json and passed it to nobody. A wrong focal costs ~4 dB of
-    # splat PSNR and bends the camera cloud out of plane, which breaks `scene-up` as well.
+    # The capture's own intrinsics must reach COLMAP.
+    # Detail: notes/implementation-notes.md → _env()
     if "COLMAP_CAM_PARAMS" not in e:
         _k = cfg.get("intrinsics")
         if not _k:
@@ -214,11 +210,8 @@ def step_config(cfg: dict, step: str, out_dir: str) -> str:
     elif step == "object":
         o = dict(cfg["object"])
         # run_object_gsplat.py splits its keys across three sections, and -- unlike the scene
-        # script -- it does NOT derive nav_demo itself. Missing nav_demo is a KeyError at the
-        # Sim(3) step, after VGGT has already run.
-        # These were two environments, split only because two different packages are both
-        # called `pycolmap`. With the pure-python one vendored as `pycolmap_scene`, one env
-        # serves both. See docs/install.md.
+        # script -- it does NOT derive nav_demo itself.
+        # Detail: notes/implementation-notes.md → step_config()
         if not o.get("nav_demo"):
             o["nav_demo"] = _nav_demos(cfg["input_dir"],
                                        bool(cfg.get("nav_from_man_approach")))
@@ -610,12 +603,9 @@ def _ensure_object_sparse(cfg: dict) -> None:
     root = (cfg.get("object") or {}).get("model_root") or cfg.get("object_root")
     if not root:
         # Name it the way the object stage does -- run_object_gsplat.py builds
-        #     filtered_obj_{object_index}{suffix}_all_{iou_threshold}
-        # A glob plus cands[0] took the ALPHABETICALLY FIRST directory instead, so a tree with
-        # more than one arm in it got the wrong one: with filtered_obj_0_all_0.5 beside
-        # filtered_obj_0nocrop_all_0.5, '_' sorts before 'n' and the suffixed arm never got its
-        # own `sparse`. Generation then fails in gsplat's loader with "no cameras file found",
-        # which is the error this function exists to prevent.
+        # filtered_obj_{object_index}{suffix}_all_{iou_threshold} A glob plus cands[0] took the
+        # ...
+        # Detail: notes/implementation-notes.md → _ensure_object_sparse()
         import glob as _g
         from .config import object_dir_names
         _o = cfg.get("object") or {}
