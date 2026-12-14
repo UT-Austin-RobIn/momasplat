@@ -200,6 +200,8 @@ the reconstruction one:
 
 ```bash
 momasplat new-variant --recon <your_config> --demo demo_8       # -> configs/<name>.yaml
+                                                                #    (<name> defaults to
+                                                                #     <your_config>)
 ```
 
 It resolves every tree-specific path, checks each is on disk, derives the scene vertical and
@@ -208,11 +210,14 @@ warnings: an inherited `scene_units_per_metre` belongs to a *different* reconstr
 every COLMAP model has its own arbitrary gauge.
 
 ```bash
-momasplat bridge       --domain sim --variant <name> --demo demo_8
-momasplat object-poses --domain sim --variant <name> --demo demo_8
+momasplat bridge       --domain <domain> --variant <name> --demo demo_8
+momasplat object-poses --domain <domain> --variant <name> --demo demo_8
 ```
 
-`--domain` is `sim` or `real` and nothing else; your own tree is the `--variant`.
+`--domain` is `sim` or `real` and nothing else; your own tree is the `--variant`. It must
+match the domain of the reconstruction config -- `new-variant` writes that into the config
+it generates, and a mismatch is refused rather than silently applying the other capture
+type's sampler branch and head calibration.
 
 `bridge` needs two numbers it works out for itself, and it prints each one with where it came
 from — read those two lines. `--offset` converts a global frame index to a demo-local one,
@@ -265,7 +270,7 @@ intersection without filling the union.
 ## 8. Generate, check, export
 
 ```bash
-momasplat generate --domain sim --variant <name> --demo demo_8 --samples 4 --gpu 0
+momasplat generate --domain <domain> --variant <name> --demo demo_8 --samples 4 --gpu 0
 momasplat verify   --run <run_name>
 momasplat video    --run <run_name>
 ```

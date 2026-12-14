@@ -65,12 +65,16 @@ momasplat reconstruct --domain <config> --step object
 config for you, resolving every path from the reconstruction config and checking it is on disk:
 
 ```bash
-momasplat new-variant --recon <config> --demo demo_8       # writes configs/<config>.yaml
+momasplat new-variant --recon <config> --demo demo_8       # writes configs/<name>.yaml
 ```
 
 It derives the scene vertical and scale where it can, picks a scene checkpoint that is not
 opacity-collapsed, and names anything a later stage has not written yet instead of omitting it
 silently. `--dry-run` prints the config without writing it.
+
+`--name` sets the variant name and defaults to the reconstruction config's own, so `<name>` below
+is `<config>` unless you pass it. The config it writes opens with the exact command to use it
+with — domain, variant and demo already filled in.
 
 ### The scene vertical, if `new-variant` could not derive it
 
@@ -88,13 +92,16 @@ project a placement score of 0.392 against a normal 0.76, and nothing downstream
 is wrong.
 
 Everything after this takes `--variant <name>`. Without it you are running against *our*
-configs, not yours.
+configs, not yours. `--domain` is the *capture type*, `sim` or `real`, and must match the one in
+your reconstruction config: a variant is layered over the domain, so the wrong one applies the
+other capture type's sampler branch and head calibration. `new-variant` records the domain in the
+config and `momasplat` refuses the mismatch.
 
 ## 5. Place the object
 
 ```bash
-momasplat bridge       --domain sim --variant <name> --demo demo_8
-momasplat object-poses --domain sim --variant <name> --demo demo_8
+momasplat bridge       --domain <domain> --variant <name> --demo demo_8
+momasplat object-poses --domain <domain> --variant <name> --demo demo_8
 ```
 
 `bridge` needs two numbers and derives both, printing each with its source: the frame offset from
@@ -109,7 +116,7 @@ red. Look at it before going further.
 ## 6. Generate
 
 ```bash
-momasplat generate --domain sim --variant <name> --demo demo_8 --samples 4 --gpu 0
+momasplat generate --domain <domain> --variant <name> --demo demo_8 --samples 4 --gpu 0
 momasplat verify   --run <run_name>
 momasplat video    --run <run_name>
 ```

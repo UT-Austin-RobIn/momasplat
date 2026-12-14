@@ -96,7 +96,7 @@ Isaac, and `install.py --check` will report `omnigibson` as the only thing missi
 Check it:
 
 ```bash
-python scripts/list_demos.py --domain <sim|real>
+python scripts/list_demos.py --domain <domain>   # sim or real
 colmap -h | head -1
 python -c "import pycolmap; print(pycolmap.__version__, hasattr(pycolmap,'Reconstruction'))"
 ```
