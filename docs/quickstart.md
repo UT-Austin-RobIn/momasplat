@@ -65,7 +65,7 @@ momasplat reconstruct --domain <config> --step object
 config for you, resolving every path from the reconstruction config and checking it is on disk:
 
 ```bash
-momasplat new-variant --recon <config> --demo demo_8       # writes configs/<name>.yaml
+momasplat new-variant --recon <config> --demo <demo>       # writes configs/<name>.yaml
 ```
 
 It derives the scene vertical and scale where it can, picks a scene checkpoint that is not
@@ -100,8 +100,8 @@ config and `momasplat` refuses the mismatch.
 ## 5. Place the object
 
 ```bash
-momasplat bridge       --domain <domain> --variant <name> --demo demo_8
-momasplat object-poses --domain <domain> --variant <name> --demo demo_8
+momasplat bridge       --domain <domain> --variant <name> --demo <demo>
+momasplat object-poses --domain <domain> --variant <name> --demo <demo>
 ```
 
 `bridge` needs two numbers and derives both, printing each with its source: the frame offset from
@@ -116,7 +116,7 @@ red. Look at it before going further.
 ## 6. Generate
 
 ```bash
-momasplat generate --domain <domain> --variant <name> --demo demo_8 --samples 4 --gpu 0
+momasplat generate --domain <domain> --variant <name> --demo <demo> --samples 4 --gpu 0
 momasplat verify   --run <run_name>
 momasplat video    --run <run_name>
 ```

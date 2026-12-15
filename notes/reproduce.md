@@ -199,7 +199,7 @@ config, selected by `--domain sim|real` plus `--variant`. One command writes tha
 the reconstruction one:
 
 ```bash
-momasplat new-variant --recon <your_config> --demo demo_8       # -> configs/<name>.yaml
+momasplat new-variant --recon <your_config> --demo <demo>       # -> configs/<name>.yaml
                                                                 #    (<name> defaults to
                                                                 #     <your_config>)
 ```
@@ -210,8 +210,8 @@ warnings: an inherited `scene_units_per_metre` belongs to a *different* reconstr
 every COLMAP model has its own arbitrary gauge.
 
 ```bash
-momasplat bridge       --domain <domain> --variant <name> --demo demo_8
-momasplat object-poses --domain <domain> --variant <name> --demo demo_8
+momasplat bridge       --domain <domain> --variant <name> --demo <demo>
+momasplat object-poses --domain <domain> --variant <name> --demo <demo>
 ```
 
 `--domain` is `sim` or `real` and nothing else; your own tree is the `--variant`. It must
@@ -270,7 +270,7 @@ intersection without filling the union.
 ## 8. Generate, check, export
 
 ```bash
-momasplat generate --domain <domain> --variant <name> --demo demo_8 --samples 4 --gpu 0
+momasplat generate --domain <domain> --variant <name> --demo <demo> --samples 4 --gpu 0
 momasplat verify   --run <run_name>
 momasplat video    --run <run_name>
 ```

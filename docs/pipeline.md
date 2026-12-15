@@ -58,9 +58,9 @@ setsid nohup bash -c 'momasplat reconstruct --domain <config> --step scene --gpu
 ## Per demonstration
 
 ```bash
-momasplat bridge       --domain <domain> --variant <name> --demo demo_8
-momasplat object-poses --domain <domain> --variant <name> --demo demo_8
-momasplat generate     --domain <domain> --variant <name> --demo demo_8 --samples 4 --gpu 0
+momasplat bridge       --domain <domain> --variant <name> --demo <demo>
+momasplat object-poses --domain <domain> --variant <name> --demo <demo>
+momasplat generate     --domain <domain> --variant <name> --demo <demo> --samples 4 --gpu 0
 momasplat verify       --run <run_name>
 momasplat video        --run <run_name>
 ```
