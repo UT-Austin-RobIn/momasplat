@@ -358,6 +358,37 @@ def env_var_claims():
     return out
 
 
+# ── Mixed placeholder and concrete IDENTITY flags in one invocation ─────────────────────────
+# Hit twice on 2026-12-14: `--domain sim --variant <name>` (silently wrong for a real capture)
+# and then `--domain <domain> --variant <name> --demo demo_8` in the SAME eleven lines. A reader
+# substitutes the angle brackets and leaves the concrete value, so the command runs against
+# somebody else's tree. Only these flags NAME WHAT THE READER OWNS; --samples 4 and --gpu 0 are
+# legitimately concrete beside a placeholder and must not fire.
+IDENTITY_FLAGS = ("--domain", "--variant", "--demo", "--run", "--recon")
+
+
+def mixed_identity_flags():
+    """Invocations where one identity flag is a placeholder and another is concrete."""
+    out = []
+    for path in doc_paths():
+        rel = os.path.relpath(path, HERE)
+        for lineno, cmd, flags, vals in invocations(path):
+            present = {f: v for f, v in vals.items() if f in IDENTITY_FLAGS and v}
+            if len(present) < 2:
+                continue
+            ph = {f for f, v in present.items() if PLACEHOLDER.match(v)}
+            concrete = {f for f in present if f not in ph}
+            if ph and concrete:
+                out.append((
+                    rel, lineno,
+                    f"`momasplat {cmd}` mixes placeholder and concrete identity flags: "
+                    + " ".join(f"{f} {present[f]}" for f in sorted(present)),
+                    "a reader substitutes the <angle brackets> and leaves the rest, so the "
+                    "command runs against someone else's tree -- make them all placeholders, "
+                    "or all concrete"))
+    return out
+
+
 def main():
     pm = parser_map()
     problems = []
@@ -387,6 +418,7 @@ def main():
                                  f"`momasplat {cmd} --domain {d}` -- domain is 'sim' or 'real'",
                                  "a reconstruction config or your own tree goes in --variant"))
     problems += env_var_claims()
+    problems += mixed_identity_flags()
     # A placeholder for a flag the tool derives. See derived_flags().
     df = derived_flags()
     for path in doc_paths():
