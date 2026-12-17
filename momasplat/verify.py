@@ -19,6 +19,7 @@ object's pixel count is printed too, so a failed segmentation is visible rather 
 from __future__ import annotations
 import glob
 import os
+import re
 
 import numpy as np
 
@@ -138,7 +139,11 @@ The coherence check below asks only whether the rendered object sits on the rend
     rec_dir = os.path.join(il, demo, "rgb")
     if not (os.path.isdir(gen_dir) and os.path.isdir(rec_dir)):
         return None
-    gens = sorted(glob.glob(os.path.join(gen_dir, "[0-9]*.jpg")))
+    # Exactly the composited frames. `[0-9]*.jpg` also matches `<n>_depth_viz.jpg`, which
+    # the compositor writes alongside them -- those have no recorded counterpart so they
+    # were skipped later, but they tripled the list the even sampling below strides over.
+    gens = sorted(g for g in glob.glob(os.path.join(gen_dir, "[0-9]*.jpg"))
+                  if re.fullmatch(r"\d+", os.path.basename(g)[:-4]))
     if not gens:
         return None
     rows = []
