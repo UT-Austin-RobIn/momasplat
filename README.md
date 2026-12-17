@@ -3,8 +3,10 @@
 ### Dynamic Novel-View Demonstration Augmentation for Mobile Manipulation
 
 <p align="center">
-  <img src="docs/assets/images/teaser.jpg" alt="MoMaSplat" width="900"/>
+  <img src="docs/assets/images/real_demos.jpg" alt="One real demonstration, six base poses" width="900"/>
 </p>
+
+<p align="center"><i>One recorded demonstration, regenerated from six base poses the robot never occupied.</i></p>
 
 <p align="center">
   🌐 <a href="https://robin-lab.cs.utexas.edu/momasplat"><b>Website</b></a>

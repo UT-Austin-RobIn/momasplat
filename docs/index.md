@@ -1,8 +1,10 @@
 # Home
 
 <p align="center">
-  <img src="assets/images/teaser.jpg" alt="MoMaSplat" width="900"/>
+  <img src="assets/images/real_demos.jpg" alt="One real demonstration, six base poses" width="900"/>
 </p>
+
+<p align="center"><i>One recorded demonstration, regenerated from six base poses the robot never occupied.</i></p>
 
 MoMaSplat generates new robot manipulation demonstrations from ones you already have, seen from
 **camera viewpoints that were never recorded**. The scene and the manipulated object are
