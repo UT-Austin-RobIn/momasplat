@@ -611,9 +611,15 @@ def _status(args):
     # A samples file holding zero samples and no samples file at all are the same event, and
     # the block below reports it properly from the rejection histogram. Do not print the thin
     # "0 drawn, 0 reachable" line as well.
-    _zero_with_stats = samp.get("draws") is not None and not samp.get("accepted")
+    # Report the histogram whenever we have it and the samples file does not. Two cases land
+    # here: the sampler accepted nothing (so it never wrote the file), and the run is still
+    # IN FLIGHT -- it writes base_delta_ik_perturbed.json only at the end, so a run that has
+    # accepted four poses and rendered two of them used to print "sampler pending" directly
+    # above "[ok] IK  3 pose(s) rendered", contradicting itself.
+    _stats_only = samp.get("draws") is not None and (
+        "samples" not in samp or not samp.get("accepted"))
     _printed = False
-    if "samples" in samp and not _zero_with_stats:
+    if "samples" in samp and not _stats_only:
         _printed = True
         tot = sum(samp["samples"].values()); rea = sum(samp["reachable"].values())
         mark = "!!" if rea == 0 else "ok"
@@ -635,7 +641,7 @@ def _status(args):
                 print("             Usual cause: a Sim(3) fitted on a DIFFERENT demo (it is per-demo).")
             else:
                 print("          Lower `uniform_range` so poses stay inside the reach envelope.")
-    if _zero_with_stats:
+    if _stats_only:
         _printed = True
         # The sampler ran and accepted nothing, so it wrote no samples file. That renders the
         # origin and nothing else, which reads as a thin success rather than a failure.
