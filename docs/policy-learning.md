@@ -6,27 +6,28 @@ training code pins `torch==2.7.0`, while generation is held at `2.6.0+cu124` by 
 ## Setup
 
 ```bash
-conda env create -f env/environment-il.yml      # creates momasplat_il
+conda env create -f env/environment-il.yml
 conda activate momasplat_il
 python install.py --il
 ```
 
 ## Build a dataset from generated demonstrations
 
-Two steps: renumber the episodes, then preprocess them into one training file.
+Two steps: renumber the episodes into `demo_<N>.h5`, then preprocess them into one training
+file at `<work>/processed/data_0_to_<N>.h5`.
 
 ```bash
-# 1. renumber into demo_<N>.h5. --original_dir is optional; give it to put your real
-#    demonstrations first, keeping their names, with the generated ones appended after.
 python third_party/pipeline-momasplat/utility_scripts/rename_h5_files.py \
     --augmented_dir <run>/h5_saved \
     --out_dir       <work>/merged
 
-# 2. preprocess -> <work>/processed/data_0_to_<N>.h5
 python third_party/pipeline-momasplat/create_dataset.py \
     --data_path <work>/merged \
     --save_path <work>/processed
 ```
+
+Add `--original_dir <dir>` to the first command to put your real demonstrations first, under
+their own names, with the generated ones appended after.
 
 !!! note "Filenames matter"
     `create_dataset.py` parses `demo_<N>.h5`. Generation writes

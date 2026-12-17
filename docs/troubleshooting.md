@@ -5,10 +5,11 @@ somewhere unrelated, so the symptom you see is often not where the problem is.
 
 !!! tip "Start here"
     ```bash
-    conda activate momasplat_gen   # every command below assumes this
-    momasplat check                # or: python3 install.py --check
+    conda activate momasplat_gen
+    momasplat check
     ```
-    It reports every component the pipeline imports and, for anything missing, what it is for.
+    `check` reports every component the pipeline imports and, for anything missing, what it is
+    for. (`python3 install.py --check` does the same thing.)
 
     **Activate the environment first, for every command on this page.** On many machines a bare
     `python` is still Python 2, and these scripts are Python 3 — you would get a `SyntaxError`
@@ -19,6 +20,17 @@ somewhere unrelated, so the symptom you see is often not where the problem is.
 ## Installing
 
 In roughly the order you would meet them.
+
+### `Run 'conda init' before 'conda activate'`
+Your shell has not been set up for conda, so the very first command of the install fails. Either
+run `conda init bash` and open a new shell, or `source <your-conda>/etc/profile.d/conda.sh` in
+the one you have. Shared machines often ship conda without this step.
+
+### `No space left on device`, part-way through `setup.sh --dataset`
+BEHAVIOR-1K's asset bundle is a **31 GB zip that is unpacked before it is deleted**, so the
+download needs roughly twice its size free at the moment it lands — and it lands near the end of
+a long install, after you have stopped watching. Check free space before you start, not after
+`setup.sh` is running. Re-running `setup.sh --dataset` resumes rather than starting over.
 
 ### `Terms not accepted. Installation cancelled.` from BEHAVIOR-1K's setup.sh
 It asks you to accept three licences and reads one line from the terminal, so detached or under
@@ -81,23 +93,24 @@ imports it, `nerfview` does, and nerfview's own packaging does not declare it �
 success and the gap only appears at runtime.
 
 ```bash
-momasplat check                      # `object splat loader` catches this class now
-python3 tools/check_missing_deps.py  # walks every import the pipeline runs, and executes
-                                     # the one loaded dynamically
+momasplat check
+python3 tools/check_missing_deps.py
 ```
 
-If it names something, add it to the core dependency line in `tools/_install_impl.py`.
+`check`'s `object splat loader` line catches this class now, and `check_missing_deps` walks every
+import the pipeline runs, including the one loaded dynamically. If either names something, add it to the core dependency line in `tools/_install_impl.py`.
 
 ### A pinned version is installed and the wrong one still imports
 In a conda environment, a pip pin on a package conda owns writes metadata beside conda's files
 without replacing them — and pip reports success. Check the version that actually imports:
 
 ```bash
-python -c "import numpy; print(numpy.__version__)"     # not `pip show numpy`
-conda install -p "$CONDA_PREFIX" "numpy<2"             # conda owns it, so conda must pin it
+python -c "import numpy; print(numpy.__version__)"
+conda install -p "$CONDA_PREFIX" "numpy<2"
 ```
 
-`numpy<2` matters here: numpy 2 breaks the pure-Python pycolmap that object splat training
+Import it rather than running `pip show`, and let conda do the pin, since conda is what owns the
+package. `numpy<2` matters here: numpy 2 breaks the pure-Python pycolmap that object splat training
 imports.
 
 ### `momasplat: cannot find conda`
@@ -124,10 +137,13 @@ A missing or broken ffmpeg makes prep print an error and still exit 0, and the s
 requires the file that was never written. Two different cases:
 
 ```bash
-ffmpeg -version                                        # absent?
+ffmpeg -version
 conda install -c conda-forge ffmpeg
-conda install -c conda-forge "libsystemd0=257.13"      # starts, but prints a GLIBC error
+conda install -c conda-forge "libsystemd0=257.13"
 ```
+
+The first line tells you which case you are in: no ffmpeg at all wants the second command; an
+ffmpeg that starts but prints a GLIBC error wants the third.
 
 ### `ImportError: cannot import name 'SceneManager'` from pycolmap
 Two different packages are both called `pycolmap` and this pipeline needs both: the compiled
@@ -152,10 +168,12 @@ patch version, and if `cuda-cudart` is a different minor that symlink dangles. P
 the same minor:
 
 ```bash
-readlink -e "$CONDA_PREFIX/lib/libcudart.so"   # prints nothing if it is dangling
+readlink -e "$CONDA_PREFIX/lib/libcudart.so"
 conda install -p "$CONDA_PREFIX" -c nvidia -y \
     cuda-nvcc=12.4 cuda-cudart-dev=12.4 cuda-cudart=12.4 cuda-cccl=12.4
 ```
+
+`readlink` prints nothing if that symlink is dangling, which is the confirmation.
 
 ### `OSError: CUDA_HOME environment variable is not set`
 These need a toolkit, not just a driver, so this means `CUDA_HOME` points somewhere without a
@@ -182,7 +200,7 @@ Probably installed, just not where nvcc looks: conda's CUDA packages put headers
 toolkit pinned only in part — `cuda-nvcc` at 12.4 with `cuda-cccl` left to resolve to 12.9.
 
 ```bash
-find "$CONDA_PREFIX" -path "*nv/target"                       # is it there at all?
+find "$CONDA_PREFIX" -path "*nv/target"
 export CPATH="$CONDA_PREFIX/targets/x86_64-linux/include:$CPATH"
 conda install -p "$CONDA_PREFIX" -c nvidia cuda-cccl=12.4 -y
 ```
@@ -227,8 +245,10 @@ it looks like a thin success. `status` prints the rejection histogram and what t
 reason means:
 
 ```bash
-momasplat status --run <run_name>      # "0 of 80 draws accepted", and why
+momasplat status --run <run_name>
 ```
+
+It prints something like *"0 of 80 draws accepted"* and the reason:
 
 - **`yaw_clip`** — the base yaw is drawn from ±`base_yaw_perturb_deg` and refused beyond
   `yaw_clip_deg`, so a wider draw than the gate wastes that fraction of every run. Set them

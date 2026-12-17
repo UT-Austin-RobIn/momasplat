@@ -6,18 +6,14 @@ From raw recordings to a generated demonstration. Assumes [Install](install.md) 
 
 ```bash
 conda activate momasplat_gen
-export PATH="$PWD/bin:$PATH"       # once, from the repository root
+export PATH="$PWD/bin:$PATH"
 
-momasplat check                    # is anything missing, and what for
+momasplat check
 export MOMASPLAT_ROOT=/path/to/your/data
 ```
 
-`MOMASPLAT_ROOT` is where captures and run outputs live. Every config inherits it.
-
-!!! note "`momasplat demos` comes later"
-    It lists the demos that have an object trajectory, so it needs a finished reconstruction —
-    the shipped configs name ours, not yours. Run it after the object stage; it will tell you so if
-    you run it before.
+Run the `export PATH` once, from the repository root. `MOMASPLAT_ROOT` is where captures and run
+outputs live; every config inherits it.
 
 ## 2. Stage the capture
 
@@ -29,23 +25,22 @@ fine) and a `metadata.json` saying which are navigation clips:
  "nav": ["demo_0"], "man": ["demo_1"]}
 ```
 
-Both schemas, because different stages read different ones. Navigation demos are not optional:
-the object stage needs them for scale and the object-to-scene bridge needs them for shared
-cameras. `prep` refuses and says so if either is missing.
+Both schemas, because different stages read different ones. Navigation demos are not optional —
+the object stage needs them for scale, and the object-to-scene bridge for shared cameras.
 
-Then copy a `configs/recon_*.yaml` for your capture. Six keys are yours, and three of them
-produce a wrong result rather than an error if left at someone else's values:
+Then copy a `configs/recon_*.yaml` for your capture. Six keys are yours, and three of them give a
+wrong result rather than an error if left at someone else's values:
 
 | key | |
 |---|---|
-| `raw_h5`, `input_dir` | where the capture is and where prep writes |
+| `raw_h5`, `input_dir` | where the capture is, and where prep writes |
 | `domain` | `sim` or `real` |
 | **`class_name`** | the text prompt GroundingDINO segments with — `"milk bottle"` here |
 | **`source_bgr`** | `true` for real recordings, `false` for simulated. Wrong, and red and blue swap through every stage |
-| **`intrinsics`** | your camera. A focal 3% off cost this project 4.9 dB of scene quality and 16 hours of training |
+| **`intrinsics`** | your camera. A focal even a few percent off badly degrades the scene splat |
 
-Stage manipulation demos **across viewpoints** — a capture sampled from one parked position
-gives an object model with no angular baseline, whatever else you do.
+Stage manipulation demos **across viewpoints**. A capture sampled from one parked position gives
+an object model with no angular baseline, whatever else you do.
 
 ## 3. Reconstruct the capture
 
@@ -53,49 +48,38 @@ Once per capture. The scene stage takes hours — run it detached.
 
 ```bash
 momasplat reconstruct --domain <config> --step prep
-momasplat reconstruct --domain <config> --step segment    # stops; look at the masks
+momasplat reconstruct --domain <config> --step segment
 momasplat reconstruct --domain <config> --step track
 momasplat reconstruct --domain <config> --step scene --gpu 0
 momasplat reconstruct --domain <config> --step object
 ```
 
+`segment` stops on purpose. Look at the masks before running `track`.
+
 ## 4. Point generation at your tree
 
-`reconstruct` builds a tree; `generate` reads a *generation* config. One command writes that
-config for you, resolving every path from the reconstruction config and checking it is on disk:
+`reconstruct` builds a tree; `generate` reads a *generation* config. This writes one for you,
+resolving every path from the reconstruction config and checking it is on disk:
 
 ```bash
-momasplat new-variant --recon <config> --demo <demo>       # writes configs/<name>.yaml
+momasplat new-variant --recon <config> --demo <demo>
 ```
 
-It derives the scene vertical and scale where it can, picks a scene checkpoint that is not
-opacity-collapsed, and names anything a later stage has not written yet instead of omitting it
-silently. `--dry-run` prints the config without writing it.
+It writes `configs/<name>.yaml`, derives the scene vertical and scale where it can, and opens the
+file with the exact command to use it. `--dry-run` prints it without writing; `--name` defaults
+to the reconstruction config's own name.
 
-`--name` sets the variant name and defaults to the reconstruction config's own, so `<name>` below
-is `<config>` unless you pass it. The config it writes opens with the exact command to use it
-with — domain, variant and demo already filled in.
+Everything after this takes `--variant <name>` — without it you are running against *our*
+configs. `--domain` is the capture type, `sim` or `real`, and must match your reconstruction
+config; `momasplat` refuses a mismatch.
 
-### The scene vertical, if `new-variant` could not derive it
-
-`new-variant` runs the same derivation as `momasplat scene-up --domain <config>`, which you can
-also run on its own to see the reasoning. **It works on simulated captures only** and refuses
-with its reasons on a real one: a simulator records the camera pose directly (`obs/cam_pose`)
-while a real capture records the base and head joints and the camera comes from forward
-kinematics, and the frame-block mapping it uses to pick nav frames was measured on sim.
-
-On a real capture, put `scene_up` and `scene_units_per_metre` in the generation config yourself
-and check them with the angle `object-poses` prints — it compares your vertical against the
-direction the recorded object stands in the image, which needs no ground truth. Do not guess the
-mapping to get past the refusal: a `scene_up` tens of degrees wrong is the defect that cost this
-project a placement score of 0.392 against a normal 0.76, and nothing downstream can tell you it
-is wrong.
-
-Everything after this takes `--variant <name>`. Without it you are running against *our*
-configs, not yours. `--domain` is the *capture type*, `sim` or `real`, and must match the one in
-your reconstruction config: a variant is layered over the domain, so the wrong one applies the
-other capture type's sampler branch and head calibration. `new-variant` records the domain in the
-config and `momasplat` refuses the mismatch.
+!!! note "If `new-variant` could not derive the scene vertical"
+    `scene-up` works on simulated captures only, because a simulator records the camera pose
+    directly and a real capture does not. On a real capture set `scene_up` and
+    `scene_units_per_metre` yourself, then check them against the angle `object-poses` prints on
+    every run. Do not guess your way past the refusal — a wrong vertical looks exactly like a bad
+    object model
+    ([why](troubleshooting.md#the-object-placement-is-poor-and-the-reconstruction-looks-fine)).
 
 ## 5. Place the object
 
@@ -104,14 +88,11 @@ momasplat bridge       --domain <domain> --variant <name> --demo <demo>
 momasplat object-poses --domain <domain> --variant <name> --demo <demo>
 ```
 
-`bridge` needs two numbers and derives both, printing each with its source: the frame offset from
-`global_start_end_frames.json`, and the metric scale from the `scene_units_per_metre` that
-`new-variant` wrote into your config. Override either with `--offset` / `--scale` if you have
-measured your own — and read what it prints, because a wrong offset is silent and the scale is
-specific to one reconstruction.
+`bridge` derives the frame offset and the metric scale and prints each with its source;
+`--offset` and `--scale` override them. Read what it prints — a wrong offset is silent.
 
-`object-poses` prints an overlap score and writes an overlay — recorded mask green, placed model
-red. Look at it before going further.
+`object-poses` prints an overlap score and writes an overlay, recorded mask green and placed
+model red. Look at it before going further.
 
 ## 6. Generate
 
@@ -121,8 +102,8 @@ momasplat verify   --run <run_name>
 momasplat video    --run <run_name>
 ```
 
-Expect roughly **one usable novel viewpoint in three**. Sampling more and scoring them is more
-reliable than predicting which will be good.
+Expect roughly **one usable novel viewpoint in three**. Sampling more and scoring them beats
+predicting which will be good.
 
 ## What to check as you go
 
@@ -130,9 +111,8 @@ reliable than predicting which will be good.
 |---|---|
 | segment | the masks — everything downstream inherits them |
 | scene | the splat is not opacity-collapsed (generation refuses one that is) |
-| new-variant | that it derived the scene vertical rather than inheriting one, and did not warn about an inherited `scene_units_per_metre` — both numbers are specific to one reconstruction |
-| scene-up | if you ran it yourself: that it did not refuse. On a **simulated** capture a refusal means the nav camera cloud is not planar, and the usual cause is a wrong COLMAP camera. On a **real** capture it refuses outright and says so — set the two values by hand |
-| bridge | the frame offset and the scale it printed, and which source each came from |
+| new-variant | that it derived the scene vertical and scale rather than inheriting them |
+| bridge | the frame offset and the scale it printed, and where each came from |
 | object-poses | the overlap score, and the overlay image |
 | generate | `verify`'s three gates, then watch one video |
 

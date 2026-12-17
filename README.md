@@ -40,24 +40,22 @@ BEHAVIOR-1K's own script and the rest with `install.py`:
 ```bash
 conda create -n momasplat_gen python=3.10 pip setuptools -c conda-forge -y && conda activate momasplat_gen
 
-# Pin torch BEFORE the simulator installs -- setup.sh leaves it alone, and skipping this is
-# what leaves you on a torch that cannot see the GPU.
 python -m pip install torch==2.6.0+cu124 torchvision==0.21.0+cu124 \
     --index-url https://download.pytorch.org/whl/cu124
 
 (cd third_party/BEHAVIOR-1K && ./setup.sh --omnigibson --bddl --dataset --cuda-version 12.4)
 
-python install.py --dry-run      # what it would install, and what is missing. Run before
-                                 # installing, this lists everything and exits non-zero --
-                                 # that is the honest answer, not a failure.
+python install.py --dry-run
 python install.py
-momasplat check                  # what is missing, and what for
+momasplat check
 ```
 
-Pinning torch first is what makes `--fix-torch` unnecessary. Measured on four clean
-runs: skip it and `setup.sh` leaves torch at 2.14.1+cu130 with CUDA unavailable, because its
-own pin only applies under `--new-env`. Install the pin first and that script leaves it
-untouched; `install.py --fix-torch` is the repair if you skipped it.
+Pin torch before the simulator installs. Skip it and `setup.sh` leaves you on 2.14.1+cu130 with
+CUDA unavailable, measured on four clean runs — its own pin only applies under `--new-env`. Pin
+first and it leaves yours alone; `install.py --fix-torch` is the repair if you forgot.
+
+`--dry-run` lists what it would install and exits non-zero before anything is installed. That is
+the honest answer, not a failure. `check` says what is missing and what it is for.
 
 **[Full instructions →](https://arnavbalaji.github.io/momasplat/install/)** ·
 [Quickstart](https://arnavbalaji.github.io/momasplat/quickstart/) ·

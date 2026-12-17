@@ -2,43 +2,48 @@
 
 Twelve commands. Reconstruction runs once per capture; the rest run once per demonstration.
 
-Commands that act on a *capture* take `--domain`, which names a config in `configs/`
-(`new-variant` spells it `--recon`). Commands that act on a finished *run* — `verify`, `video`,
-`status` — take `--run` instead, and `check` takes neither. Simulated and real captures use the
-same commands.
+Commands that act on a *capture* take `--domain`, naming a config in `configs/` (`new-variant`
+spells it `--recon`). Commands that act on a finished *run* take `--run`. Simulated and real
+captures use the same commands.
 
 ## Reconstruction
 
 Run these once per capture. The scene stage costs hours.
 
 ```bash
-momasplat reconstruct --domain <config> --step prep      # raw h5 -> frames + merged video
-momasplat reconstruct --domain <config> --step segment   # detect the object; stops for your check
-momasplat reconstruct --domain <config> --step track     # track the mask through every frame
-momasplat reconstruct --domain <config> --step scene     # scene COLMAP + Gaussian splat
-momasplat scene-up    --domain <config>                  # scene vertical + metric scale
-momasplat reconstruct --domain <config> --step object    # object reconstruction + alignment
-momasplat new-variant --recon  <config> --demo <demo>   # write the generation config for it
+momasplat reconstruct --domain <config> --step prep
+momasplat reconstruct --domain <config> --step segment
+momasplat reconstruct --domain <config> --step track
+momasplat reconstruct --domain <config> --step scene
+momasplat scene-up    --domain <config>
+momasplat reconstruct --domain <config> --step object
+momasplat new-variant --recon  <config> --demo <demo>
 ```
+
+| Stage | What it does |
+| --- | --- |
+| `prep` | raw h5 to frames and a merged video |
+| `segment` | finds the object, then stops for your check |
+| `track` | tracks that mask through every frame |
+| `scene` | scene COLMAP, then the Gaussian splat |
+| `scene-up` | the scene vertical and the metric scale |
+| `object` | object reconstruction and alignment |
+| `new-variant` | writes the generation config for the capture |
 
 `--step all` runs them in order, stopping at the mask check. `--force` clears a stage's outputs
 before re-running it.
 
 !!! tip "Answer the object question before paying for the splat"
-    The scene step is COLMAP **then** a Gaussian splat, and the splat is nearly all of the time —
-    hours, and about a day on a large capture. But the object stage's alignment needs only the
-    COLMAP **model**, not the trained splat. So if what you want to know is whether your object
-    reconstruction will come out, stop in between:
+    The scene step is COLMAP, then a splat — and the splat is nearly all of the hours. The object
+    stage only needs the COLMAP model, so you can stop in between:
 
     ```yaml
     scene:
-      skip: "gsplat,interpolation"   # COLMAP only
+      skip: "gsplat,interpolation"
     ```
 
     Run `--step scene`, then `scene-up` and `--step object`, and look at the placement overlay.
-    Delete that line and re-run `--step scene` to train the splat — it reuses the COLMAP model
-    rather than rebuilding it. Generally: when a stage has a cheap half that decides whether the
-    expensive half is worth running, find the flag that stops in between.
+    Delete that line and re-run `--step scene` to train the splat; it reuses the COLMAP model.
 
 !!! warning "Two that are easy to miss"
     **`--step segment` stops on purpose.** Everything downstream inherits those masks, so look
@@ -65,11 +70,9 @@ momasplat verify       --run <run_name>
 momasplat video        --run <run_name>
 ```
 
-`--domain` is `sim` or `real` and names the *capture type*; your own reconstruction is the
-`--variant`, written for you by `momasplat new-variant`. Leave `--variant` off and these read
-the configs that ship with this repository, which point at our artefacts rather than yours. The
-two must agree -- a variant is layered over the domain config, so the wrong domain applies the
-other capture type's flags; `momasplat` refuses that rather than running it.
+`--domain` is the capture type, `sim` or `real`; your own reconstruction is the `--variant`.
+Leave `--variant` off and these read the configs that ship with this repository, which point at
+our artefacts. The two must agree, and `momasplat` refuses a mismatch rather than running it.
 
 `object-poses` writes an overlay beside the object checkpoint — the recorded mask in green, the
 placed model in red. **Look at it.** A score cannot tell you the model is a spray of blobs.
@@ -77,12 +80,20 @@ placed model in red. **Look at it.** A score cannot tell you the model is a spra
 ## Inspecting
 
 ```bash
-momasplat demos  --domain <domain> --variant <name>   # which demos can be generated, and why not
-momasplat status --run <run_name>                # a generation run
-momasplat status --recon <config>                # a reconstruction, and where the hours go
-momasplat show   --domain <domain> --variant <name>   # the fully resolved config
-momasplat check                                  # is the install complete (see Install)
+momasplat demos  --domain <domain> --variant <name>
+momasplat status --run <run_name>
+momasplat status --recon <config>
+momasplat show   --domain <domain> --variant <name>
+momasplat check
 ```
+
+| Command | What it shows |
+| --- | --- |
+| `demos` | which demonstrations can be generated, and why the rest cannot |
+| `status --run` | a generation run |
+| `status --recon` | a reconstruction, and where the hours are going |
+| `show` | the fully resolved config |
+| `check` | whether the install is complete (see [Install](install.md)) |
 
 ## Configuration
 
@@ -90,11 +101,12 @@ Configs layer: `base.yaml` → `<domain>.yaml` → `--variant <name>.yaml` → `
 Reconstruction uses `recon_base.yaml` → `recon_<domain>.yaml`.
 
 ```bash
-export MOMASPLAT_ROOT=/path/to/your/data    # where captures and runs live
+export MOMASPLAT_ROOT=/path/to/your/data
 ```
 
-That is the only machine-specific value. `momasplat show` prints everything after layering, which
-is the quickest way to see what a run will actually read.
+That is where your captures and run outputs live, and the only machine-specific value.
+`momasplat show` prints everything after layering, which is the quickest way to see what a run
+will actually read.
 
 ### Environment variables
 
