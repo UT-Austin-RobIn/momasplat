@@ -174,16 +174,6 @@ def _gen(args):
     if splat_msg:
         print(f"[momasplat] {splat_msg}")
 
-    # The splat gate above refuses a checkpoint that would render black; this one refuses a
-    # card that cannot hold the lane. Both cost seconds and save a run. Read BEFORE
-    # CUDA_VISIBLE_DEVICES is exported, so the indices printed are the machine's own.
-    if os.environ.get("MOMASPLAT_SKIP_GPU_CHECK") != "1":
-        refuse_gpu, gpu_lines = _check_gpu_free(args.gpu)
-        for line in gpu_lines:
-            print(line)
-        if refuse_gpu and not args.dry_run:
-            return 2
-
     # Every derived artefact below lives in the scene COLMAP's arbitrary gauge, so re-running
     # the scene step invalidates all of them while leaving every path valid.
     stale = _stale_gauge(cfg)
@@ -221,6 +211,20 @@ def _gen(args):
     if bad:
         print(f"[momasplat] ERROR: {bad}")
         return 2
+
+    # Last of the pre-flights, and SKIPPED on a dry run. The splat gate refuses a checkpoint
+    # that would render black; this refuses a card that cannot hold the lane. It goes after the
+    # config checks because those are permanent and actionable while GPU state is transient --
+    # put first, nine lines about a full card buried `demo_999 is not in
+    # global_start_end_frames.json`, which is the one thing a dry run exists to tell you. And a
+    # dry run starts nothing, so a card being busy now says nothing about when you really run.
+    # Read BEFORE CUDA_VISIBLE_DEVICES is exported, so the indices printed are the machine's own.
+    if not args.dry_run and os.environ.get("MOMASPLAT_SKIP_GPU_CHECK") != "1":
+        refuse_gpu, gpu_lines = _check_gpu_free(args.gpu)
+        for line in gpu_lines:
+            print(line)
+        if refuse_gpu:
+            return 2
 
     # The bridge file is the authority on delta_scale, not the config: `momasplat bridge`
     # measures it, while base.yaml carries 1.0, which is right only for a scene whose poses
