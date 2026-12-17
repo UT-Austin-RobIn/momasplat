@@ -296,8 +296,22 @@ Suspect `scene_up` before the reconstruction. A wrong scene vertical produces sy
 look like a bad object model. `momasplat scene-up` derives it and refuses rather than guessing;
 `momasplat object-poses` then checks it against the image on every run.
 
+### `returned non-zero exit status 139` and no demos were written
+The GPU filled up. `139` is a segfault: the IK phase raises `OutOfMemoryError` inside curobo and
+Isaac then crashes, so the status says nothing about memory and the traceback names the parent
+process rather than the cause. A lane needs about 20 GB free through IK. Generation now checks
+this before it starts and names a card with room, so you should only meet this if something else
+took the card mid-run.
+
+```bash
+nvidia-smi --query-gpu=index,memory.free --format=csv
+```
+
+Re-run on a card with room. Nothing is wrong with your install — the run never got going.
+
 ### Isaac segfaults at the end of a run
-Benign — it happens at teardown after the last pose, and the frames are already on disk.
+Benign, and not the same thing as the entry above — this one is at teardown *after* the last
+pose, so the frames are already on disk and the demos are written.
 
 ### `ModuleNotFoundError: No module named 'detect_outliers'` at the end of the scene stage
 Your `third_party/object-gsplat` is older than the checkout. The splat is already saved when

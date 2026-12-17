@@ -26,6 +26,13 @@ ARM_REACH_M = 1.1
 # once put a real centroid 2.7 m BELOW the floor and was read as a sampler problem for weeks.
 CENTROID_Z_MIN_M, CENTROID_Z_MAX_M = 0.2, 2.0
 
+# A generation lane holds ~19.2 GB on its card through the IK phase (Isaac + curobo), dropping
+# to ~1.8 GB while it composites. Below this much free the run does not degrade, it DIES: curobo
+# raises OutOfMemoryError and the Isaac process then SEGFAULTS, so the only thing the caller sees
+# is `returned non-zero exit status 139` under a traceback naming 191 extension modules. Measured
+# on a card another user held at 30.3 of 47.4 GiB.
+IK_GPU_FREE_MIB = 20000
+
 
 def _deep_merge(a: dict, b: dict) -> dict:
     """b wins. Nested dicts merge; lists replace wholesale."""

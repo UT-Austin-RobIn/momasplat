@@ -42,6 +42,92 @@ def _fk_dir(cfg=None) -> str:
     return cands[0]
 
 
+def _gpu_free_mib():
+    """{index: free MiB} per visible GPU, or None when it cannot be read.
+
+    Returns:
+        dict[int, int] | None: free memory per GPU index, None if nvidia-smi is
+            absent or unreadable (a CPU box, or a driver that refuses the query).
+    """
+    import shutil
+    if not shutil.which("nvidia-smi"):
+        return None
+    try:
+        out = subprocess.run(
+            ["nvidia-smi", "--query-gpu=index,memory.free",
+             "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=20, check=True).stdout
+    except Exception:
+        return None
+    free = {}
+    for line in out.strip().splitlines():
+        try:
+            i, m = line.split(",")
+            free[int(i)] = int(m)
+        except ValueError:
+            continue
+    return free or None
+
+
+def _check_gpu_free(gpu):
+    """(refuse, lines) for the card this run was pointed at.
+
+    The GPU this asks about is the one CUDA_VISIBLE_DEVICES will pin, so it is read
+    BEFORE that variable is exported -- the indices here are the machine's own.
+
+    Args:
+        gpu: the --gpu argument as given (a string), or None for the default card.
+
+    Returns:
+        tuple[bool, list[str]]: whether to refuse, and the lines to print either way.
+    """
+    free = _gpu_free_mib()
+    if free is None:
+        # The no-op path prints. A guard that returns silently is indistinguishable
+        # from one that checked and found nothing wrong.
+        return False, ["[momasplat] (could not read GPU memory; skipping the free-memory "
+                       "pre-flight)"]
+    if gpu is not None:
+        idx = int(gpu)
+    else:
+        # No --gpu, so the run inherits whatever CUDA_VISIBLE_DEVICES already says. Resolving
+        # through it matters: with CUDA_VISIBLE_DEVICES=5 exported, the run's cuda:0 is the
+        # machine's GPU 5, and reporting on index 0 would name the wrong card.
+        vis = os.environ.get("CUDA_VISIBLE_DEVICES", "").strip()
+        first = vis.split(",")[0].strip() if vis else ""
+        try:
+            idx = int(first) if first else 0
+        except ValueError:
+            idx = 0
+    have = free.get(idx)
+    if have is None:
+        return True, [f"[momasplat] ERROR: there is no GPU {idx} on this machine. "
+                      f"Visible: {', '.join(str(i) for i in sorted(free))}"]
+    need = config.IK_GPU_FREE_MIB
+    if have >= need:
+        return False, [f"[momasplat] GPU {idx}: {have} MiB free (a lane needs ~{need})"]
+
+    spare = sorted((i for i, m in free.items() if m >= need), key=lambda i: -free[i])
+    lines = [f"[momasplat] ERROR: GPU {idx} has only {have} MiB free and a generation lane "
+             f"needs ~{need} MiB",
+             "[momasplat]        through the IK phase. Another user's job is the usual "
+             "reason -- check with",
+             "[momasplat]        nvidia-smi. Starting anyway does not run slower, it dies: "
+             "curobo raises",
+             "[momasplat]        OutOfMemoryError and Isaac then segfaults, which surfaces "
+             "only as",
+             "[momasplat]        `non-zero exit status 139`."]
+    if spare:
+        lines.append("[momasplat]        Free right now: "
+                     + ", ".join(f"GPU {i} ({free[i]} MiB)" for i in spare[:4]))
+        lines.append(f"[momasplat]        Re-run with  --gpu {spare[0]}")
+    else:
+        lines.append("[momasplat]        NO card on this machine has that much free. Wait, "
+                     "or ask whoever owns the jobs.")
+    lines.append("[momasplat]        MOMASPLAT_SKIP_GPU_CHECK=1 overrides this.")
+    return True, lines
+
+
 def _gen(args):
     ov = {}
     if args.demo:    ov["demo_names"] = [args.demo]
@@ -87,6 +173,16 @@ def _gen(args):
         return 2
     if splat_msg:
         print(f"[momasplat] {splat_msg}")
+
+    # The splat gate above refuses a checkpoint that would render black; this one refuses a
+    # card that cannot hold the lane. Both cost seconds and save a run. Read BEFORE
+    # CUDA_VISIBLE_DEVICES is exported, so the indices printed are the machine's own.
+    if os.environ.get("MOMASPLAT_SKIP_GPU_CHECK") != "1":
+        refuse_gpu, gpu_lines = _check_gpu_free(args.gpu)
+        for line in gpu_lines:
+            print(line)
+        if refuse_gpu and not args.dry_run:
+            return 2
 
     # Every derived artefact below lives in the scene COLMAP's arbitrary gauge, so re-running
     # the scene step invalidates all of them while leaving every path valid.
@@ -254,7 +350,75 @@ def _gen(args):
     elif rc == 0 and _novel:
         print(f"[momasplat] next:  momasplat verify --run "
               f"{os.path.basename(cfg['out_dir'])}   then LOOK at one video.")
+    elif rc != 0:
+        # A non-zero rc used to print nothing but the h5 count, so the whole explanation sat in
+        # a subprocess log the caller was never told to read twice. The IK phase dies by
+        # SEGFAULT when the card fills (curobo raises OutOfMemoryError, Isaac then crashes), and
+        # 139 under a traceback naming 191 extension modules does not look like "out of memory".
+        for line in _diagnose_gen_failure(rc, cfg, args.gpu):
+            print(line)
     return rc
+
+
+def _diagnose_gen_failure(rc, cfg, gpu):
+    """Lines explaining a failed generation run, read from the IK subprocess log.
+
+    Args:
+        rc: the renderer subprocess's exit status.
+        cfg: the resolved generation config (for `out_dir`).
+        gpu: the --gpu argument as given, or None.
+
+    Returns:
+        list[str]: lines to print. Always names the log, even when the cause is unknown.
+    """
+    out = [f"[momasplat] the generation subprocess exited {rc}."]
+    logs = sorted(glob.glob(os.path.join(cfg["out_dir"], "logs", "ik_subprocess*.log")))
+    tail = ""
+    for lg in logs:
+        try:
+            with open(lg, errors="replace") as f:
+                tail += f.read()[-200000:]
+        except OSError:
+            continue
+
+    if "OutOfMemoryError" in tail or "out of memory" in tail.lower():
+        idx = 0 if gpu is None else gpu
+        out += [f"[momasplat] CAUSE: the GPU RAN OUT OF MEMORY. The IK phase needs "
+                f"~{config.IK_GPU_FREE_MIB} MiB on GPU {idx};",
+                "[momasplat]        curobo raised OutOfMemoryError and the Isaac process then "
+                "segfaulted, which",
+                f"[momasplat]        is why the status is {rc} rather than something that says "
+                "'memory'.",
+                "[momasplat]        Nothing is wrong with your install or your data -- this run "
+                "never started.",
+                "[momasplat]        Most often another user's job took the card after this run "
+                "began."]
+        free = _gpu_free_mib() or {}
+        spare = sorted((i for i, m in free.items() if m >= config.IK_GPU_FREE_MIB),
+                       key=lambda i: -free[i])
+        if spare:
+            out.append("[momasplat]        Free now: "
+                       + ", ".join(f"GPU {i} ({free[i]} MiB)" for i in spare[:4]))
+            out.append(f"[momasplat]        Re-run the same command with  --gpu {spare[0]}")
+        else:
+            out.append("[momasplat]        No card has that much free right now -- check "
+                       "nvidia-smi and wait.")
+    elif rc == 139 or "Segmentation fault" in tail:
+        out += ["[momasplat] the IK phase SEGFAULTED. On this pipeline that is almost always "
+                "the GPU filling up,",
+                "[momasplat]        even when no OutOfMemoryError was logged. Check free memory "
+                "with nvidia-smi and",
+                "[momasplat]        re-run on a card with "
+                f"~{config.IK_GPU_FREE_MIB} MiB free."]
+    else:
+        out.append("[momasplat] the cause is in the IK log, which is the first place to look -- "
+                   "the traceback above")
+        out.append("[momasplat]        is the parent reporting the child's status, not the "
+                   "error itself.")
+
+    if logs:
+        out.append(f"[momasplat]        log: {logs[-1]}")
+    return out
 
 
 def _cam_offset_from_fk(cfg):
