@@ -373,13 +373,20 @@ def _diagnose_gen_failure(rc, cfg, gpu):
     """
     out = [f"[momasplat] the generation subprocess exited {rc}."]
     logs = sorted(glob.glob(os.path.join(cfg["out_dir"], "logs", "ik_subprocess*.log")))
+    # Read only THIS run's segment. The IK log is opened in append mode and the run name is
+    # reusable, so after one failure the file still holds the previous crash -- and reading the
+    # whole thing would report that stale cause for an unrelated second failure, confidently.
+    # Found by a watcher of mine firing "Segmentation fault" on a run that was rendering fine.
     tail = ""
     for lg in logs:
         try:
             with open(lg, errors="replace") as f:
-                tail += f.read()[-200000:]
+                text = f.read()
         except OSError:
             continue
+        marker = "=== IK call:"
+        text = text[text.rfind(marker):] if marker in text else text
+        tail += text[-200000:]
 
     if "OutOfMemoryError" in tail or "out of memory" in tail.lower():
         idx = 0 if gpu is None else gpu
