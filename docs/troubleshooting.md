@@ -83,7 +83,7 @@ git submodule update --init --recursive
 ### `--step segment` says the weights are not in this checkout
 The SAM-2 and GroundingDINO weights live under `third_party/`, so they belong to the
 **checkout**, not the environment — a second clone has a working environment and no weights.
-[Install](install.md#3-install-momasplat) has the sizes.
+[Install](install.md#4-install-momasplat) has the sizes.
 `python install.py` fetches them; `--no-checkpoints` is what skips them.
 
 ### A run dies on `ModuleNotFoundError` for `tyro`, `splines`, `natsort` or `h5py` — minutes in, after the sampler

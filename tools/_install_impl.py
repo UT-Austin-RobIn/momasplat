@@ -866,7 +866,16 @@ def report(il: bool, after_install: bool = False, skipped_checkpoints: bool = Fa
     print(f"\n{len(blocking)} missing:\n")
     for label, why in blocking:
         print(f"  {label}\n      {why}\n")
-    print("Run `python install.py` to install, or see the Install page for the manual steps.\n")
+    if DRY:
+        print("-" * 72)
+        print("That was a DRY RUN. Nothing was installed or changed.")
+        print(f"All {len(blocking)} are expected to be missing on a fresh clone -- they are what")
+        print("`python install.py` installs. This exits 1 because the honest answer to")
+        print('"is this installed?" is no; nothing went wrong.')
+        print("\n  Next:  python install.py\n")
+    else:
+        print("Run `python install.py` to install, or see the Install page for the manual "
+              "steps.\n")
     return 1
 
 
@@ -932,7 +941,15 @@ def main() -> int:
     DRY = a.dry_run
     REBUILD = a.rebuild
     if DRY:
-        print("\n-- dry run: nothing below is executed --")
+        # A dry run on a fresh clone reports EVERYTHING missing and exits 1. That is the
+        # correct answer, and without this banner it reads as a broken install -- which is
+        # exactly how a reader took it. Say what this is at BOTH ends of the output, because
+        # the list in between is long enough that the opening line is off the screen by the end.
+        print("\n" + "=" * 72)
+        print("DRY RUN -- preview only. Nothing is downloaded, installed or changed.")
+        print("On a fresh clone every component below is reported MISSING. That is the")
+        print("correct answer before you have installed anything, not a failure.")
+        print("=" * 72)
 
     if a.check:
         return report(a.il)
