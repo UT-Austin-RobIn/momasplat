@@ -275,6 +275,33 @@ def run(run_dir: str) -> int:
             print("            the origin differs a lot from the recording (mean|diff| > 60) --")
             print("              LOOK at a frame before trusting the table below.")
 
+    # A pose still being composited is invisible twice over. SAMPLE_FRACS starts at 0.45, so
+    # below ~45% complete every sample misses and `_pose_gap` returns nothing -- the pose is
+    # DROPPED from the table and from the "N of M" count. Above that it IS scored, from whatever
+    # samples happen to exist, and the figures move: one pose measured mid-composite read gap
+    # 103 / vert -101.4 and, once whole, gap 82 / vert -70.9.
+    #
+    # Count the pose DIRECTORIES, not `results` -- a dropped pose never reaches `results`, which
+    # is exactly the case worth warning about. (My first version read `results` and so was blind
+    # to it; it passed its known-good and reported nothing on known-bad.)
+    _scored = {r[3] for r in results}
+    _counts = {}
+    for _d in sorted(os.listdir(fr_root)) if os.path.isdir(fr_root) else []:
+        _p = os.path.join(fr_root, _d)
+        if os.path.isdir(_p):
+            _counts[_d] = len(glob.glob(os.path.join(_p, "[0-9]" * 6 + "_object.png")))
+    if _counts and len(set(_counts.values())) > 1:
+        _full = max(_counts.values())
+        _short = sorted((v, k) for k, v in _counts.items() if v < _full)
+        print(f"\n[momasplat] WARNING: {len(_short)} pose(s) have fewer composited frames than "
+              f"the rest ({_full}):")
+        for _v, _k in _short:
+            _note = "" if _k in _scored else "   <- too few to score; NOT in the table below"
+            print(f"[momasplat]   {_v:>4} / {_full}   {_k}{_note}")
+        print("[momasplat]   If the run is still compositing, the scores below come from a "
+              "partial episode")
+        print("[momasplat]   and WILL move. Re-run this once it finishes.")
+
     print(f"\n{'rendered yaw':>13} {'object px':>10} {'gap px':>8} {'gap/radius':>11} "
           f"{'vert px':>9} {'robot cov':>10}   verdict")
     bad = 0
