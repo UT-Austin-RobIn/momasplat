@@ -14,6 +14,10 @@ Calibrate it before trusting a clean result: "0 hits" is also what a broken dete
       python tools/check_untracked_imports.py      # must flag it
       git -C third_party/object-gsplat add detect_outliers.py
 
+It checks ABSOLUTE imports only (`n.level == 0`), so a package-relative
+`from . import sibling` of an untracked file is NOT covered. Widening it could surface
+new hits, so that is left as a known limit rather than a same-day change.
+
 That is the exact shape of the detect_outliers.py defect: the import resolves on the author's
 machine because the file is sitting there, and a clone has never contained it.
 """
@@ -61,3 +65,11 @@ for repo in repos:
                     print(f"  {repo}/{rel}\n    imports '{mod}' -> {cand} exists but is UNTRACKED")
                     hits += 1
 print(f"\n{hits} untracked-but-imported module(s)")
+# REFUSE on a hit. This printed its findings and exited 0 regardless, so it sat in the
+# release suite as a gate that could not fail -- the shape this repo keeps paying for.
+# `sys` was already imported and never used, which is the tell that the exit was meant
+# and dropped.
+if hits:
+    print("A clone would not contain these files, so the import that resolves here "
+          "fails there.\nEither `git add` them or stop importing them.")
+sys.exit(1 if hits else 0)
