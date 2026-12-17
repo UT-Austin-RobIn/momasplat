@@ -73,7 +73,7 @@ Everything after this takes `--variant <name>` — without it you are running ag
 configs. `--domain` is the capture type, `sim` or `real`, and must match your reconstruction
 config; `momasplat` refuses a mismatch.
 
-!!! note "If `new-variant` could not derive the scene vertical"
+??? note "`new-variant` couldn't derive the scene vertical? Click here"
     `scene-up` works on simulated captures only, because a simulator records the camera pose
     directly and a real capture does not. On a real capture set `scene_up` and
     `scene_units_per_metre` yourself, then check them against the angle `object-poses` prints on

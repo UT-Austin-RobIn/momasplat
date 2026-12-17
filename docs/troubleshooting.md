@@ -27,10 +27,10 @@ run `conda init bash` and open a new shell, or `source <your-conda>/etc/profile.
 the one you have. Shared machines often ship conda without this step.
 
 ### `No space left on device`, part-way through `setup.sh --dataset`
-BEHAVIOR-1K's asset bundle is a **31 GB zip that is unpacked before it is deleted**, so the
-download needs roughly twice its size free at the moment it lands — and it lands near the end of
-a long install, after you have stopped watching. Check free space before you start, not after
-`setup.sh` is running. Re-running `setup.sh --dataset` resumes rather than starting over.
+BEHAVIOR-1K's assets are **36 GB** and land near the end of a long install, after you have
+stopped watching. Check free space before you start, not after `setup.sh` is running. Re-running
+`setup.sh --dataset` resumes rather than starting over, and it streams straight to disk, so it
+does not need room for a downloaded archive as well.
 
 ### `Terms not accepted. Installation cancelled.` from BEHAVIOR-1K's setup.sh
 It asks you to accept three licences and reads one line from the terminal, so detached or under

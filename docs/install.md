@@ -4,10 +4,9 @@
 
 - **Conda**, with `conda activate` working in your shell.
 - **One CUDA GPU.** Generation holds about 19 GB of it, so a 48 GB card fits two runs at once.
-- **Disk: about 70 GB installed, and keep ~100 GB free while installing.** Measured:
-  the environment with Isaac ~24 GB, BEHAVIOR-1K's assets **36 GB**, our model weights 7.5 GB,
-  the clone ~3 GB. The headroom is because the asset bundle arrives as a 31 GB zip and is
-  unpacked before that zip is removed. Your own captures and run outputs dwarf all of it.
+- **About 70 GB of disk.** Measured on a real install: the environment with Isaac ~24 GB,
+  BEHAVIOR-1K's assets **36 GB**, our model weights 7.5 GB, the clone ~3 GB. Your own captures
+  and run outputs dwarf all of it.
 - Whatever **Isaac Sim** needs — [BEHAVIOR-1K](https://github.com/StanfordVL/BEHAVIOR-1K)
   documents that.
 
@@ -30,11 +29,12 @@ export PATH="$PWD/bin:$PATH"
 The `export` lets you run `momasplat` from any directory.
 
 The pipeline lives in `third_party/` as twelve submodules, so `--recurse-submodules` is not
-optional — a plain clone leaves them empty. If you already cloned without it:
+optional — a plain clone leaves them empty.
 
-```bash
-git submodule update --init --recursive
-```
+??? note "Submodules empty? Already cloned without `--recurse-submodules`?"
+    ```bash
+    git submodule update --init --recursive
+    ```
 
 ## 2. Install the simulator
 
@@ -72,10 +72,17 @@ Check torch survived:
 python -c "import omnigibson, torch; print(torch.__version__, torch.cuda.is_available())"
 ```
 
-You want `2.6.0+cu124 True`. If you skipped the pin you will not get it, and
-`python install.py --fix-torch` repairs it — safe to run after Isaac is already installed.
+Expect **`2.6.0+cu124 True`**. That means the pin held — go straight to step 3.
 
-!!! note "Using a different environment name"
+??? warning "Didn't print that? Click here"
+    You skipped the torch pin above. This repairs it, and is safe to run after Isaac is already
+    installed:
+
+    ```bash
+    python install.py --fix-torch
+    ```
+
+??? note "Want a different environment name?"
     Nothing hardcodes `momasplat_gen`. Set `MOMASPLAT_ENV=<name>` and every command follows it.
 
 ## 3. Install MoMaSplat

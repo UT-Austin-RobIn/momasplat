@@ -29,7 +29,7 @@ python third_party/pipeline-momasplat/create_dataset.py \
 Add `--original_dir <dir>` to the first command to put your real demonstrations first, under
 their own names, with the generated ones appended after.
 
-!!! note "Filenames matter"
+??? note "`create_dataset.py` failed on a filename? Click here"
     `create_dataset.py` parses `demo_<N>.h5`. Generation writes
     `demo_<demo>_pose_<label>.h5`, which it cannot parse — that is what step 1 is for. Step 1
     makes symlinks, so it costs no disk, but it does write an `original_demo_name` attribute
