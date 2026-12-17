@@ -26,21 +26,5 @@ interaction, not just a static background.
   them
 
 !!! tip "Using an AI agent to help you set this up?"
-    Hand it
-    [`AGENTS_REF.md`](https://github.com/arnavbalaji/momasplat/blob/main/AGENTS_REF.md)
-    from the repository. It is the long-form record of every failure mode, what caused it, and
-    the measurement that settled it — deliberately kept out of these pages, because it is only
-    useful once something has gone wrong.
-
-## Key features
-
-- **One pipeline, both domains.** Simulated and real captures run the same stages with the same
-  commands; only the configuration differs.
-- **Novel base poses, not just novel cameras.** The robot is re-rendered by inverse kinematics
-  from the new base pose, so the arm is physically consistent with where it is standing.
-- **The moving object is carried too.** The object's trajectory is reconstructed and replayed in
-  the world frame, so the grasp and the carry survive the viewpoint change.
-- **No ground-truth object poses.** Object placement comes from mask-ray triangulation and a
-  support-plane constraint; robot proprioception is used, simulator object state is not.
-- **Every stage reports its own quality**, and refuses rather than guessing when an input cannot
-  support a trustworthy answer.
+    Hand it [`AGENTS_REF.md`](https://github.com/arnavbalaji/momasplat/blob/main/AGENTS_REF.md)
+    from the repository — the long-form record of what goes wrong and why.
