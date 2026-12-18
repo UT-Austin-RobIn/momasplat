@@ -137,6 +137,24 @@ many demos into one large run and expect hundreds of registrations.
 
 ---
 
+## Running it paper-faithful
+
+Every deviation on this page is a switch. To run the paper's configuration:
+
+| | set |
+|---|---|
+| frame-selection IoU | `iou_threshold: 0.8` in your recon config |
+| centre crop | `center_crop: false` |
+| upright prior | `MOMASPLAT_UPRIGHT_PRIOR=0` |
+| bearing filter | `MOMASPLAT_OBS_MAX=999` |
+
+`configs/recon_scratch_real_iou08.yaml` and `configs/real_scratch_iou08.yaml` ship the first
+of these already. Expect worse placement, which is the measurement above, not an argument
+against the paper: the defaults were chosen on this capture and are each disclosed with a
+both-ways number.
+
+---
+
 ## §6.3 — The Sim(3) bridge
 
 **~~Anisotropic scale~~ — NOT A DEVIATION ANY MORE. Verified absent 2026-12-03.** This entry

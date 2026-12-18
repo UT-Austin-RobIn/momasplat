@@ -82,6 +82,16 @@ RAY_INLIER_TOL_M = 0.005          # mask-ray triangulation: point-to-ray distanc
 # from. Cut between outcomes that were looked at: the catastrophic placements scored 0.005 /
 # 0.010 / 0.081 (a height solve that ran to a singularity), while every placement that was
 # merely POOR rather than broken scored 0.392 or better, and the shipped trees 0.729-0.899.
+# A placement that has to slide further than the object is tall is not a placement, it is the
+# search hiding a bad support-plane base. Measured on the two controls: real 0.11x, sim 1.67x.
+# 1.0 sits between them with room either side, and is scale-free, so it transfers to any gauge.
+# How far the mask slide may move a position the approach already TRIANGULATED, as a multiple
+# of the object's height. The slide refines; it must not overrule a measurement. Measured on the
+# controls: real demo_59 needs 0.11x (and has no triangulation-free alternative), sim demo_8's
+# unbounded slide ran to 1.67x and put the object ~36 cm out. 0.25 leaves real's optimum well
+# inside and stops sim's.
+TRI_SLIDE_SPAN_H = 0.25
+SLIDE_VS_HEIGHT_MAX = 1.0
 PLACEMENT_IOU_WARN = 0.3
 SUPPORT_PLANE_TOL_M = 0.005       # support-plane RANSAC: point-to-plane distance
 
@@ -491,7 +501,19 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
     # reconstruction, so a fixed box is a different physical distance in each and the optimum
     # can fall outside it. Coarse-to-fine, because one grid over the wider box would be too
     # coarse where precision matters.
+    # When the approach TRIANGULATED the object, its position is MEASURED -- 45 rays at a
+    # 0.0031-unit residual on sim demo_8 -- and the slide exists only to refine it. Letting the
+    # full +/-2H box run then lets a silhouette fit override a measurement: on sim the
+    # triangulation corrected 0.34 units and the slide moved it 3.51, ten times further, which is
+    # how a placement 36 cm out still scored IoU 0.838. The paper's placement is the measurement
+    # (scratchpad/v20_place.py: "a measured placement, not a fitted one"); the wide box belongs
+    # to the parked-base fallback, where there is no parallax and nothing else to go on.
     span = max(0.8, 2.0 * H)
+    if tri is not None:
+        span = TRI_SLIDE_SPAN_H * H
+        print(f"[momasplat] {demo}: position measured by triangulation, so the slide is a "
+              f"refinement -- box narrowed to +/-{span:.2f} units ({TRI_SLIDE_SPAN_H:.2f}x the "
+              "object height)")
 
     def place_with(R, n_coarse=33, refines=2, k_grid=(1.0,)):
         """Best IoU for this rotation, the slide that achieves it, and the scale it implies.
@@ -611,6 +633,19 @@ def _support_plane_placement(cfg, demo, scene, C2W, mref, gref, offset, g_lo):
               "outside the boundary, so this is NOT a trustworthy placement -- the object's base "
               "position from the support plane is wrong, and sliding the model a long way from it "
               "only hides that.")
+    # A slide is a CORRECTION to the support-plane base position. Judge it against the object's
+    # own height rather than against the search box: the box is gauge-dependent, the ratio is not.
+    # A correction larger than the object itself means the base position, not the slide, is wrong
+    # -- and the edge test above cannot see it, because an optimum at 83% of the box is interior.
+    # Calibrated on both controls: real demo_59 slides 0.37 against H 3.22 (0.11x, silent),
+    # sim demo_8 slides 3.52 against H 2.11 (1.67x, fires).
+    _slide = float(np.hypot(ba, bb))
+    if H > 0 and _slide > SLIDE_VS_HEIGHT_MAX * H:
+        print(f"[momasplat] WARNING: the placement slid {_slide:.2f} units to match the mask, "
+              f"{_slide / H:.2f}x the object's own height ({H:.2f}). The support-plane base "
+              "position is wrong and the slide is hiding it, so the IoU below is a fit score "
+              "rather than evidence. Check `scene_up` and the support-plane fit before using "
+              "this placement.")
     shift = shift + ba * e1 + bb * e2
     print(f"[momasplat] {demo}: placement IoU vs the RECORDED mask {bi:.3f} "
           f"(slide {ba:+.2f}, {bb:+.2f} of a +/-{span:.2f} unit box)")
