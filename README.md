@@ -45,17 +45,21 @@ python -m pip install torch==2.6.0+cu124 torchvision==0.21.0+cu124 \
 
 (cd third_party/BEHAVIOR-1K && ./setup.sh --omnigibson --bddl --dataset --cuda-version 12.4)
 
-python install.py --dry-run
+python -c "import omnigibson, torch; print(torch.__version__, torch.cuda.is_available())"
 python install.py
 momasplat check
 ```
 
+That `print` should say **`2.6.0+cu124 True`** — the pin held. If it does not, `setup.sh` took
+torch with it; `python install.py --fix-torch` repairs that and carries on.
+
 Pin torch before the simulator installs. Skip it and `setup.sh` leaves you on 2.14.1+cu130 with
 CUDA unavailable, measured on four clean runs — its own pin only applies under `--new-env`. Pin
-first and it leaves yours alone; `install.py --fix-torch` is the repair if you forgot.
+first and it leaves yours alone.
 
-`--dry-run` lists what it would install and exits non-zero before anything is installed. That is
-the honest answer, not a failure. `check` says what is missing and what it is for.
+`check` says what is missing and what it is for. `install.py --dry-run` previews without
+installing, but on a fresh clone it reports every component missing and exits non-zero, which is
+the correct answer rather than a failure — so it is not part of the sequence above.
 
 **[Full instructions →](https://arnavbalaji.github.io/momasplat/install/)** ·
 [Quickstart](https://arnavbalaji.github.io/momasplat/quickstart/) ·
