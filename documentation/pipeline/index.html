@@ -1,0 +1,916 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Dynamic novel-view demonstration augmentation for mobile manipulation">
+      
+      
+      
+        <link rel="canonical" href="https://robin-lab.cs.utexas.edu/momasplat/documentation/pipeline/">
+      
+      
+        <link rel="prev" href="../quickstart/">
+      
+      
+        <link rel="next" href="../policy-learning/">
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.49">
+    
+    
+      
+        <title>Pipeline - MoMaSplat</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.6f8fc17f.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+   <link href="../assets/stylesheets/glightbox.min.css" rel="stylesheet"/><style>
+    html.glightbox-open { overflow: initial; height: 100%; }
+    .gslide-title { margin-top: 0px; user-select: text; }
+    .gslide-desc { color: #666; user-select: text; }
+    .gslide-image img { background: Gainsboro; }
+    .gscrollbar-fixer { padding-right: 15px; }
+    .gdesc-inner { font-size: 0.75rem; }
+    body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color);}
+    body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color);}
+    body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color);}</style> <script src="../assets/javascripts/glightbox.min.js"></script></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#pipeline" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="MoMaSplat" class="md-header__button md-logo" aria-label="MoMaSplat" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MoMaSplat
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Pipeline
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/UT-Austin-RobIn/momasplat" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="MoMaSplat" class="md-nav__button md-logo" aria-label="MoMaSplat" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    MoMaSplat
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/UT-Austin-RobIn/momasplat" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../install/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Install
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quickstart/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Quickstart
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    Pipeline
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    Pipeline
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#reconstruction" class="md-nav__link">
+    <span class="md-ellipsis">
+      Reconstruction
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#per-demonstration" class="md-nav__link">
+    <span class="md-ellipsis">
+      Per demonstration
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inspecting" class="md-nav__link">
+    <span class="md-ellipsis">
+      Inspecting
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      Configuration
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Configuration">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#environment-variables" class="md-nav__link">
+    <span class="md-ellipsis">
+      Environment variables
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-each-stage-produces" class="md-nav__link">
+    <span class="md-ellipsis">
+      What each stage produces
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../policy-learning/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Policy learning
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Troubleshooting
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#reconstruction" class="md-nav__link">
+    <span class="md-ellipsis">
+      Reconstruction
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#per-demonstration" class="md-nav__link">
+    <span class="md-ellipsis">
+      Per demonstration
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inspecting" class="md-nav__link">
+    <span class="md-ellipsis">
+      Inspecting
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      Configuration
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Configuration">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#environment-variables" class="md-nav__link">
+    <span class="md-ellipsis">
+      Environment variables
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-each-stage-produces" class="md-nav__link">
+    <span class="md-ellipsis">
+      What each stage produces
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<h1 id="pipeline">Pipeline</h1>
+<p>Twelve commands. Reconstruction runs once per capture; the rest run once per demonstration.</p>
+<p>Commands that act on a <em>capture</em> take <code>--domain</code>, naming a config in <code>configs/</code> (<code>new-variant</code>
+spells it <code>--recon</code>). Commands that act on a finished <em>run</em> take <code>--run</code>. Simulated and real
+captures use the same commands.</p>
+<h2 id="reconstruction">Reconstruction</h2>
+<p>Run these once per capture. The scene stage costs hours.</p>
+<div class="highlight"><pre><span></span><code>momasplat<span class="w"> </span>reconstruct<span class="w"> </span>--domain<span class="w"> </span>&lt;config&gt;<span class="w"> </span>--step<span class="w"> </span>prep
+momasplat<span class="w"> </span>reconstruct<span class="w"> </span>--domain<span class="w"> </span>&lt;config&gt;<span class="w"> </span>--step<span class="w"> </span>segment
+momasplat<span class="w"> </span>reconstruct<span class="w"> </span>--domain<span class="w"> </span>&lt;config&gt;<span class="w"> </span>--step<span class="w"> </span>track
+momasplat<span class="w"> </span>reconstruct<span class="w"> </span>--domain<span class="w"> </span>&lt;config&gt;<span class="w"> </span>--step<span class="w"> </span>scene
+momasplat<span class="w"> </span>scene-up<span class="w">    </span>--domain<span class="w"> </span>&lt;config&gt;
+momasplat<span class="w"> </span>reconstruct<span class="w"> </span>--domain<span class="w"> </span>&lt;config&gt;<span class="w"> </span>--step<span class="w"> </span>object
+momasplat<span class="w"> </span>new-variant<span class="w"> </span>--recon<span class="w">  </span>&lt;config&gt;<span class="w"> </span>--demo<span class="w"> </span>&lt;demo&gt;
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>prep</code></td>
+<td>raw h5 to frames and a merged video</td>
+</tr>
+<tr>
+<td><code>segment</code></td>
+<td>finds the object, then stops for your check</td>
+</tr>
+<tr>
+<td><code>track</code></td>
+<td>tracks that mask through every frame</td>
+</tr>
+<tr>
+<td><code>scene</code></td>
+<td>scene COLMAP, then the Gaussian splat</td>
+</tr>
+<tr>
+<td><code>scene-up</code></td>
+<td>the scene vertical and the metric scale</td>
+</tr>
+<tr>
+<td><code>object</code></td>
+<td>object reconstruction and alignment</td>
+</tr>
+<tr>
+<td><code>new-variant</code></td>
+<td>writes the generation config for the capture</td>
+</tr>
+</tbody>
+</table>
+<p><code>--step all</code> runs them in order, stopping at the mask check. <code>--force</code> clears a stage's outputs
+before re-running it.</p>
+<div class="admonition tip">
+<p class="admonition-title">Answer the object question before paying for the splat</p>
+<p>The scene step is COLMAP, then a splat — and the splat is nearly all of the hours. The object
+stage only needs the COLMAP model, so you can stop in between:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">scene</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">skip</span><span class="p">:</span><span class="w"> </span><span class="s">"gsplat,interpolation"</span>
+</code></pre></div>
+<p>Run <code>--step scene</code>, then <code>scene-up</code> and <code>--step object</code>, and look at the placement overlay.
+Delete that line and re-run <code>--step scene</code> to train the splat; it reuses the COLMAP model.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Two that are easy to miss</p>
+<p><strong><code>--step segment</code> stops on purpose.</strong> Everything downstream inherits those masks, so look
+at them before running <code>track</code>.</p>
+<p><strong>Run <code>scene-up</code> after every scene reconstruction.</strong> A new COLMAP is a new coordinate frame,
+so the <code>scene_up</code> and <code>scene_units_per_metre</code> in an existing config are stale even though
+nothing visible changed.</p>
+</div>
+<p>Long stages need to survive your shell closing:</p>
+<div class="highlight"><pre><span></span><code>setsid<span class="w"> </span>nohup<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'momasplat reconstruct --domain &lt;config&gt; --step scene --gpu 0'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>&gt;<span class="w"> </span>scene.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span>&lt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="nb">disown</span>
+</code></pre></div>
+<h2 id="per-demonstration">Per demonstration</h2>
+<div class="highlight"><pre><span></span><code>momasplat<span class="w"> </span>bridge<span class="w">       </span>--domain<span class="w"> </span>&lt;domain&gt;<span class="w"> </span>--variant<span class="w"> </span>&lt;name&gt;<span class="w"> </span>--demo<span class="w"> </span>&lt;demo&gt;
+momasplat<span class="w"> </span>object-poses<span class="w"> </span>--domain<span class="w"> </span>&lt;domain&gt;<span class="w"> </span>--variant<span class="w"> </span>&lt;name&gt;<span class="w"> </span>--demo<span class="w"> </span>&lt;demo&gt;
+momasplat<span class="w"> </span>generate<span class="w">     </span>--domain<span class="w"> </span>&lt;domain&gt;<span class="w"> </span>--variant<span class="w"> </span>&lt;name&gt;<span class="w"> </span>--demo<span class="w"> </span>&lt;demo&gt;<span class="w"> </span>--samples<span class="w"> </span><span class="m">4</span><span class="w"> </span>--gpu<span class="w"> </span><span class="m">0</span>
+momasplat<span class="w"> </span>verify<span class="w">       </span>--run<span class="w"> </span>&lt;run_name&gt;
+momasplat<span class="w"> </span>video<span class="w">        </span>--run<span class="w"> </span>&lt;run_name&gt;
+</code></pre></div>
+<p><code>--domain</code> is the capture type, <code>sim</code> or <code>real</code>; your own reconstruction is the <code>--variant</code>.
+Leave <code>--variant</code> off and these read the configs that ship with this repository, which point at
+our artefacts. The two must agree, and <code>momasplat</code> refuses a mismatch rather than running it.</p>
+<p><code>object-poses</code> writes an overlay beside the object checkpoint — the recorded mask in green, the
+placed model in red. <strong>Look at it.</strong> A score cannot tell you the model is a spray of blobs.</p>
+<h2 id="inspecting">Inspecting</h2>
+<div class="highlight"><pre><span></span><code>momasplat<span class="w"> </span>demos<span class="w">  </span>--domain<span class="w"> </span>&lt;domain&gt;<span class="w"> </span>--variant<span class="w"> </span>&lt;name&gt;
+momasplat<span class="w"> </span>status<span class="w"> </span>--run<span class="w"> </span>&lt;run_name&gt;
+momasplat<span class="w"> </span>status<span class="w"> </span>--recon<span class="w"> </span>&lt;config&gt;
+momasplat<span class="w"> </span>show<span class="w">   </span>--domain<span class="w"> </span>&lt;domain&gt;<span class="w"> </span>--variant<span class="w"> </span>&lt;name&gt;
+momasplat<span class="w"> </span>check
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>demos</code></td>
+<td>which demonstrations can be generated, and why the rest cannot</td>
+</tr>
+<tr>
+<td><code>status --run</code></td>
+<td>a generation run</td>
+</tr>
+<tr>
+<td><code>status --recon</code></td>
+<td>a reconstruction, and where the hours are going</td>
+</tr>
+<tr>
+<td><code>show</code></td>
+<td>the fully resolved config</td>
+</tr>
+<tr>
+<td><code>check</code></td>
+<td>whether the install is complete (see <a href="../install/">Install</a>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="configuration">Configuration</h2>
+<p>Configs layer: <code>base.yaml</code> → <code>&lt;domain&gt;.yaml</code> → <code>--variant &lt;name&gt;.yaml</code> → <code>--set key=value</code>.
+Reconstruction uses <code>recon_base.yaml</code> → <code>recon_&lt;domain&gt;.yaml</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">MOMASPLAT_ROOT</span><span class="o">=</span>/path/to/your/data
+</code></pre></div>
+<p>That is where your captures and run outputs live, and the only machine-specific value.
+<code>momasplat show</code> prints everything after layering, which is the quickest way to see what a run
+will actually read.</p>
+<h3 id="environment-variables">Environment variables</h3>
+<p>Everything here has a working default; these are the overrides.</p>
+<table>
+<thead>
+<tr>
+<th>variable</th>
+<th>default</th>
+<th>what it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MOMASPLAT_ROOT</code></td>
+<td>the config's <code>root:</code></td>
+<td>where captures and runs live</td>
+</tr>
+<tr>
+<td><code>MOMASPLAT_ENV</code></td>
+<td>the active conda env</td>
+<td>the environment every stage runs in; falls back to <code>momasplat_gen</code></td>
+</tr>
+<tr>
+<td><code>MOMASPLAT_CONDA</code></td>
+<td>searched for</td>
+<td>the conda binary, if it is somewhere unusual</td>
+</tr>
+<tr>
+<td><code>MOMASPLAT_NUM_THREADS</code></td>
+<td>8</td>
+<td>thread cap for CPU stages; <code>-1</code> lifts it</td>
+</tr>
+<tr>
+<td><code>COLMAP_NUM_THREADS</code></td>
+<td>16</td>
+<td>COLMAP's own cap. Wall-clock only, never the result</td>
+</tr>
+<tr>
+<td><code>MOMASPLAT_ALLOW_INPLACE</code></td>
+<td>unset</td>
+<td>rebuild a tree that already holds a reconstruction</td>
+</tr>
+<tr>
+<td><code>MOMASPLAT_WANDB</code></td>
+<td>unset</td>
+<td>log to wandb; off by default so no account is needed</td>
+</tr>
+<tr>
+<td><code>MOMASPLAT_STRICT_GAUGE</code></td>
+<td>unset</td>
+<td>make the stale-gauge warning refuse instead of warn</td>
+</tr>
+<tr>
+<td><code>MOMASPLAT_OBS_MAX</code></td>
+<td>35</td>
+<td><code>object-poses</code>: drop rotations facing a bearing no camera saw</td>
+</tr>
+<tr>
+<td><code>MOMASPLAT_CORE_RADIUS_K</code></td>
+<td>4</td>
+<td><code>object-poses</code>: drop core gaussians beyond this many median radii</td>
+</tr>
+<tr>
+<td><code>MOMASPLAT_VERT_CUT</code></td>
+<td>−12</td>
+<td><code>verify</code>: the signed vertical that calls a pose "gripper above"</td>
+</tr>
+<tr>
+<td><code>MOMASPLAT_UPRIGHT_PRIOR</code></td>
+<td>1</td>
+<td><code>object-poses</code>: <code>0</code> drops the upright prior (paper-faithful §6.3)</td>
+</tr>
+<tr>
+<td><code>MOMASPLAT_TRACEBACK</code></td>
+<td>unset</td>
+<td>show the full traceback instead of a one-paragraph message</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-each-stage-produces">What each stage produces</h2>
+<table>
+<thead>
+<tr>
+<th>stage</th>
+<th>writes</th>
+<th>the number to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>prep</td>
+<td>frames, <code>merged.mp4</code>, frame ranges</td>
+<td>frame count matches the capture</td>
+</tr>
+<tr>
+<td>segment</td>
+<td>object masks</td>
+<td><strong>look at them</strong></td>
+</tr>
+<tr>
+<td>track</td>
+<td>masks through every frame</td>
+<td>no gaps mid-episode</td>
+</tr>
+<tr>
+<td>scene</td>
+<td>scene COLMAP + splat</td>
+<td>median reprojection error; splat opacity</td>
+</tr>
+<tr>
+<td>scene-up</td>
+<td>scene vertical, metric scale</td>
+<td>it refuses if the camera cloud is not planar</td>
+</tr>
+<tr>
+<td>object</td>
+<td>object reconstruction, alignment</td>
+<td>cameras shared with the scene (needs ≥ 4)</td>
+</tr>
+<tr>
+<td>new-variant</td>
+<td><code>configs/&lt;name&gt;.yaml</code> for your tree</td>
+<td>that it did not warn about an inherited scale</td>
+</tr>
+<tr>
+<td>object-poses</td>
+<td>object trajectory</td>
+<td>overlap against the recorded mask, plus the overlay</td>
+</tr>
+<tr>
+<td>generate</td>
+<td>novel-viewpoint demonstrations</td>
+<td>coverage, gap, signed vertical — then look</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "..", "features": ["navigation.sections", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.88dd0f4e.min.js"></script>
+      
+    
+  <script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(() => { lightbox.reload() });
+</script></body>
+</html>

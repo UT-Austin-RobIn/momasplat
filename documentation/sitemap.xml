@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url>
+         <loc>https://robin-lab.cs.utexas.edu/momasplat/documentation/</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
+         <loc>https://robin-lab.cs.utexas.edu/momasplat/documentation/install/</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
+         <loc>https://robin-lab.cs.utexas.edu/momasplat/documentation/pipeline/</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
+         <loc>https://robin-lab.cs.utexas.edu/momasplat/documentation/policy-learning/</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
+         <loc>https://robin-lab.cs.utexas.edu/momasplat/documentation/quickstart/</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
+         <loc>https://robin-lab.cs.utexas.edu/momasplat/documentation/troubleshooting/</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+</urlset>
