@@ -598,49 +598,11 @@ momasplat<span class="w"> </span>scene-up<span class="w">    </span>--domain<spa
 momasplat<span class="w"> </span>reconstruct<span class="w"> </span>--domain<span class="w"> </span>&lt;config&gt;<span class="w"> </span>--step<span class="w"> </span>object
 momasplat<span class="w"> </span>new-variant<span class="w"> </span>--recon<span class="w">  </span>&lt;config&gt;<span class="w"> </span>--demo<span class="w"> </span>&lt;demo&gt;
 </code></pre></div>
-<table>
-<thead>
-<tr>
-<th>Stage</th>
-<th>What it does</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>prep</code></td>
-<td>raw h5 to frames and a merged video</td>
-</tr>
-<tr>
-<td><code>segment</code></td>
-<td>finds the object, then stops for your check</td>
-</tr>
-<tr>
-<td><code>track</code></td>
-<td>tracks that mask through every frame</td>
-</tr>
-<tr>
-<td><code>scene</code></td>
-<td>scene COLMAP, then the Gaussian splat</td>
-</tr>
-<tr>
-<td><code>scene-up</code></td>
-<td>the scene vertical and the metric scale</td>
-</tr>
-<tr>
-<td><code>object</code></td>
-<td>object reconstruction and alignment</td>
-</tr>
-<tr>
-<td><code>new-variant</code></td>
-<td>writes the generation config for the capture</td>
-</tr>
-</tbody>
-</table>
 <p><code>--step all</code> runs them in order, stopping at the mask check. <code>--force</code> clears a stage's outputs
 before re-running it.</p>
 <div class="admonition tip">
 <p class="admonition-title">Answer the object question before paying for the splat</p>
-<p>The scene step is COLMAP, then a splat — and the splat is nearly all of the hours. The object
+<p>The scene step is COLMAP, then a splat, and the splat is nearly all of the hours. The object
 stage only needs the COLMAP model, so you can stop in between:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">scene</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">skip</span><span class="p">:</span><span class="w"> </span><span class="s">"gsplat,interpolation"</span>
@@ -668,10 +630,9 @@ momasplat<span class="w"> </span>verify<span class="w">       </span>--run<span 
 momasplat<span class="w"> </span>video<span class="w">        </span>--run<span class="w"> </span>&lt;run_name&gt;
 </code></pre></div>
 <p><code>--domain</code> is the capture type, <code>sim</code> or <code>real</code>; your own reconstruction is the <code>--variant</code>.
-Leave <code>--variant</code> off and these read the configs that ship with this repository, which point at
-our artefacts. The two must agree, and <code>momasplat</code> refuses a mismatch rather than running it.</p>
-<p><code>object-poses</code> writes an overlay beside the object checkpoint — the recorded mask in green, the
-placed model in red. <strong>Look at it.</strong> A score cannot tell you the model is a spray of blobs.</p>
+Leave <code>--variant</code> off and these read our configs. <code>momasplat</code> refuses a mismatch.</p>
+<p><code>object-poses</code> writes an overlay beside the object checkpoint: recorded mask in green, placed
+model in red. <strong>Look at it.</strong> A score cannot tell you the model is a spray of blobs.</p>
 <h2 id="inspecting">Inspecting</h2>
 <div class="highlight"><pre><span></span><code>momasplat<span class="w"> </span>demos<span class="w">  </span>--domain<span class="w"> </span>&lt;domain&gt;<span class="w"> </span>--variant<span class="w"> </span>&lt;name&gt;
 momasplat<span class="w"> </span>status<span class="w"> </span>--run<span class="w"> </span>&lt;run_name&gt;
@@ -848,7 +809,7 @@ will actually read.</p>
 <tr>
 <td>generate</td>
 <td>novel-viewpoint demonstrations</td>
-<td>coverage, gap, signed vertical — then look</td>
+<td>coverage, gap, signed vertical, then look</td>
 </tr>
 </tbody>
 </table>

@@ -616,9 +616,8 @@
   <a href="https://github.com/StanfordVL/BEHAVIOR-1K">BEHAVIOR-1K</a> documentation</li>
 </ul>
 <p>Isaac Sim is the only hard part of this install, and it does not work on every machine. If it
-will not install you are not stuck — it is used by one step only, the inverse kinematics inside
-generation, and all of reconstruction runs without it. See
-<a href="https://github.com/UT-Austin-RobIn/momasplat/blob/main/notes/second-machine.md"><code>notes/second-machine.md</code></a>.</p>
+will not install you are not stuck: everything except <code>generate</code> runs without it, and
+<a href="#2-install-the-simulator">step 2</a> says what to skip.</p>
 <h2 id="1-clone-the-repository">1. Clone the repository</h2>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>--recurse-submodules<span class="w"> </span>https://github.com/UT-Austin-RobIn/momasplat.git
 <span class="nb">cd</span><span class="w"> </span>momasplat
@@ -631,11 +630,12 @@ generation, and all of reconstruction runs without it. See
 </code></pre></div>
 </details>
 <h2 id="2-install-the-simulator">2. Install the simulator</h2>
-<p>Make the environment yourself so it has the name the rest of this uses, pin torch, then let
-BEHAVIOR-1K's script fill in the rest:</p>
-<div class="highlight"><pre><span></span><code>conda<span class="w"> </span>create<span class="w"> </span>-n<span class="w"> </span>momasplat_gen<span class="w"> </span><span class="nv">python</span><span class="o">=</span><span class="m">3</span>.10<span class="w"> </span>pip<span class="w"> </span>setuptools<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span>-y
+<div class="highlight"><pre><span></span><code><span class="c1"># Keep `pip` on this line. setup.sh calls bare `pip`, and an environment without one installs</span>
+<span class="c1"># into your system Python instead. Same reason not to use `setup.sh --new-env`.</span>
+conda<span class="w"> </span>create<span class="w"> </span>-n<span class="w"> </span>momasplat_gen<span class="w"> </span><span class="nv">python</span><span class="o">=</span><span class="m">3</span>.10<span class="w"> </span>pip<span class="w"> </span>setuptools<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span>-y
 conda<span class="w"> </span>activate<span class="w"> </span>momasplat_gen
 
+<span class="c1"># Pin torch before setup.sh, or you land on a build that cannot see your GPU.</span>
 python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="nv">torch</span><span class="o">==</span><span class="m">2</span>.6.0+cu124<span class="w"> </span><span class="nv">torchvision</span><span class="o">==</span><span class="m">0</span>.21.0+cu124<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--index-url<span class="w"> </span>https://download.pytorch.org/whl/cu124
 
@@ -643,15 +643,12 @@ python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </sp
 ./setup.sh<span class="w"> </span>--omnigibson<span class="w"> </span>--bddl<span class="w"> </span>--dataset<span class="w"> </span>--cuda-version<span class="w"> </span><span class="m">12</span>.4
 <span class="nb">cd</span><span class="w"> </span>../..
 </code></pre></div>
-<p>Two things there are load-bearing. <code>pip</code> has to be on the <code>conda create</code> line, or the setup
-script's bare <code>pip</code> installs into another environment without saying so — which is also why you
-should not use <code>setup.sh --new-env</code>. And torch has to be pinned <em>before</em> <code>setup.sh</code> runs, or you
-end up on a build that cannot see your GPU.</p>
 <details class="note">
-<summary>What those <code>setup.sh</code> flags do</summary>
-<p><code>--bddl</code> is not optional, <code>--omnigibson</code> refuses without it. <code>--dataset</code> downloads the Tiago
-assets that generation renders, and is 36 GB. Add <code>--accept-conda-tos --accept-nvidia-eula
---accept-dataset-tos</code> to run it unattended.</p>
+<summary>Can't install Isaac Sim? You can still run everything except <code>generate</code></summary>
+<p>Isaac is reached by one step: the inverse kinematics inside <code>generate</code>. Reconstruction,
+<code>bridge</code>, <code>object-poses</code>, <code>verify</code> and <code>video</code> all run without it.</p>
+<p>Skip the <code>setup.sh</code> block above and carry on from step 4. <code>momasplat check</code> will report
+<code>omnigibson</code> as the only thing missing.</p>
 </details>
 <h2 id="3-check-torch-survived">3. Check torch survived</h2>
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import omnigibson, torch; print(torch.__version__, torch.cuda.is_available())"</span>
@@ -659,8 +656,7 @@ assets that generation renders, and is 36 GB. Add <code>--accept-conda-tos --acc
 <p>Expect <strong><code>2.6.0+cu124 True</code></strong>. That means the pin held — go straight to step 4.</p>
 <details class="warning">
 <summary>Didn't print that? Click here</summary>
-<p>You skipped the torch pin above. This repairs it, and is safe to run after Isaac is already
-installed:</p>
+<p>This repairs the pin, and is safe to run after Isaac is installed:</p>
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>install.py<span class="w"> </span>--fix-torch
 </code></pre></div>
 </details>

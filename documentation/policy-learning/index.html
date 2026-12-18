@@ -559,7 +559,7 @@ their own names, with the generated ones appended after.</p>
 <details class="note">
 <summary><code>create_dataset.py</code> failed on a filename? Click here</summary>
 <p><code>create_dataset.py</code> parses <code>demo_&lt;N&gt;.h5</code>. Generation writes
-<code>demo_&lt;demo&gt;_pose_&lt;label&gt;.h5</code>, which it cannot parse — that is what step 1 is for. Step 1
+<code>demo_&lt;demo&gt;_pose_&lt;label&gt;.h5</code>, which it cannot parse. That is what step 1 is for. Step 1
 makes symlinks, so it costs no disk, but it does write an <code>original_demo_name</code> attribute
 into each episode it points at.</p>
 </details>
@@ -568,8 +568,8 @@ into each episode it points at.</p>
 way to confirm the episodes are what you think they are.</p>
 <h2 id="train">Train</h2>
 <p>The training config is a <strong>Python file</strong>, not YAML. Copy one from
-<code>third_party/imitation/imitation/config/model/</code> and change two things — the upstream copies point
-at their author's machine:</p>
+<code>third_party/imitation/imitation/config/model/</code> and change two things, because the upstream copies
+point at their author's machine:</p>
 <table>
 <thead>
 <tr>

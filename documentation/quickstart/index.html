@@ -405,15 +405,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#what-to-check-as-you-go" class="md-nav__link">
-    <span class="md-ellipsis">
-      What to check as you go
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -562,15 +553,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#what-to-check-as-you-go" class="md-nav__link">
-    <span class="md-ellipsis">
-      What to check as you go
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -601,15 +583,15 @@ momasplat<span class="w"> </span>check
 <p>Run the <code>export PATH</code> once, from the repository root. <code>MOMASPLAT_ROOT</code> is where captures and run
 outputs live; every config inherits it.</p>
 <h2 id="2-stage-the-capture">2. Stage the capture</h2>
-<p>Two things go in <code>$MOMASPLAT_ROOT/runs/&lt;name&gt;/raw/</code> — the recordings as <code>demo_*.h5</code> (symlinks are
+<p>Two things go in <code>$MOMASPLAT_ROOT/runs/&lt;name&gt;/raw/</code>: the recordings as <code>demo_*.h5</code> (symlinks are
 fine) and a <code>metadata.json</code> saying which are navigation clips:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"demos"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"demo_0"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"task_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"nav"</span><span class="p">},</span><span class="w"> </span><span class="nt">"demo_1"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"task_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"man"</span><span class="p">}},</span>
 <span class="w"> </span><span class="nt">"nav"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"demo_0"</span><span class="p">],</span><span class="w"> </span><span class="nt">"man"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"demo_1"</span><span class="p">]}</span>
 </code></pre></div>
-<p>Both schemas, because different stages read different ones. Navigation demos are not optional —
+<p>Both schemas, because different stages read different ones. Navigation demos are not optional:
 the object stage needs them for scale, and the object-to-scene bridge for shared cameras.</p>
-<p>Then copy a <code>configs/recon_*.yaml</code> for your capture. Six keys are yours, and three of them give a
-wrong result rather than an error if left at someone else's values:</p>
+<p>Then copy a <code>configs/recon_*.yaml</code> for your capture. Six keys are yours, and the three in bold
+fail silently if left at someone else's values:</p>
 <table>
 <thead>
 <tr>
@@ -628,7 +610,7 @@ wrong result rather than an error if left at someone else's values:</p>
 </tr>
 <tr>
 <td><strong><code>class_name</code></strong></td>
-<td>the text prompt GroundingDINO segments with — <code>"milk bottle"</code> here</td>
+<td>the text prompt GroundingDINO segments with, <code>"milk bottle"</code> here</td>
 </tr>
 <tr>
 <td><strong><code>source_bgr</code></strong></td>
@@ -641,9 +623,9 @@ wrong result rather than an error if left at someone else's values:</p>
 </tbody>
 </table>
 <p>Stage manipulation demos <strong>across viewpoints</strong>. A capture sampled from one parked position gives
-an object model with no angular baseline, whatever else you do.</p>
+an object model with no angular baseline, and nothing downstream recovers it.</p>
 <h2 id="3-reconstruct-the-capture">3. Reconstruct the capture</h2>
-<p>Once per capture. The scene stage takes hours — run it detached.</p>
+<p>Once per capture. The scene stage takes hours, so run it detached.</p>
 <div class="highlight"><pre><span></span><code>momasplat<span class="w"> </span>reconstruct<span class="w"> </span>--domain<span class="w"> </span>&lt;config&gt;<span class="w"> </span>--step<span class="w"> </span>prep
 momasplat<span class="w"> </span>reconstruct<span class="w"> </span>--domain<span class="w"> </span>&lt;config&gt;<span class="w"> </span>--step<span class="w"> </span>segment
 momasplat<span class="w"> </span>reconstruct<span class="w"> </span>--domain<span class="w"> </span>&lt;config&gt;<span class="w"> </span>--step<span class="w"> </span>track
@@ -659,16 +641,16 @@ resolving every path from the reconstruction config and checking it is on disk:<
 <p>It writes <code>configs/&lt;name&gt;.yaml</code>, derives the scene vertical and scale where it can, and opens the
 file with the exact command to use it. <code>--dry-run</code> prints it without writing; <code>--name</code> defaults
 to the reconstruction config's own name.</p>
-<p>Everything after this takes <code>--variant &lt;name&gt;</code> — without it you are running against <em>our</em>
-configs. <code>--domain</code> is the capture type, <code>sim</code> or <code>real</code>, and must match your reconstruction
-config; <code>momasplat</code> refuses a mismatch.</p>
+<p>Everything after this takes <code>--variant &lt;name&gt;</code>. Without it these read the configs that ship with
+this repository, which point at our artefacts. <code>--domain</code> is the capture type, <code>sim</code> or <code>real</code>,
+and must match your reconstruction config; <code>momasplat</code> refuses a mismatch.</p>
 <details class="note">
 <summary><code>new-variant</code> couldn't derive the scene vertical? Click here</summary>
 <p><code>scene-up</code> works on simulated captures only, because a simulator records the camera pose
 directly and a real capture does not. On a real capture set <code>scene_up</code> and
 <code>scene_units_per_metre</code> yourself, then check them against the angle <code>object-poses</code> prints on
-every run. Do not guess your way past the refusal — a wrong vertical looks exactly like a bad
-object model
+every run. Do not guess a value to get past the refusal: a wrong vertical looks exactly
+like a bad object model
 (<a href="../troubleshooting/#the-object-placement-is-poor-and-the-reconstruction-looks-fine">why</a>).</p>
 </details>
 <h2 id="5-place-the-object">5. Place the object</h2>
@@ -676,7 +658,7 @@ object model
 momasplat<span class="w"> </span>object-poses<span class="w"> </span>--domain<span class="w"> </span>&lt;domain&gt;<span class="w"> </span>--variant<span class="w"> </span>&lt;name&gt;<span class="w"> </span>--demo<span class="w"> </span>&lt;demo&gt;
 </code></pre></div>
 <p><code>bridge</code> derives the frame offset and the metric scale and prints each with its source;
-<code>--offset</code> and <code>--scale</code> override them. Read what it prints — a wrong offset is silent.</p>
+<code>--offset</code> and <code>--scale</code> override them. Read what it prints, because a wrong offset is silent.</p>
 <p><code>object-poses</code> prints an overlap score and writes an overlay, recorded mask green and placed
 model red. Look at it before going further.</p>
 <h2 id="6-generate">6. Generate</h2>
@@ -686,42 +668,8 @@ momasplat<span class="w"> </span>video<span class="w">    </span>--run<span clas
 </code></pre></div>
 <p>Expect roughly <strong>one usable novel viewpoint in three</strong>. Sampling more and scoring them beats
 predicting which will be good.</p>
-<h2 id="what-to-check-as-you-go">What to check as you go</h2>
-<table>
-<thead>
-<tr>
-<th>after</th>
-<th>check</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>segment</td>
-<td>the masks — everything downstream inherits them</td>
-</tr>
-<tr>
-<td>scene</td>
-<td>the splat is not opacity-collapsed (generation refuses one that is)</td>
-</tr>
-<tr>
-<td>new-variant</td>
-<td>that it derived the scene vertical and scale rather than inheriting them</td>
-</tr>
-<tr>
-<td>bridge</td>
-<td>the frame offset and the scale it printed, and where each came from</td>
-</tr>
-<tr>
-<td>object-poses</td>
-<td>the overlap score, and the overlay image</td>
-</tr>
-<tr>
-<td>generate</td>
-<td><code>verify</code>'s three gates, then watch one video</td>
-</tr>
-</tbody>
-</table>
-<p><a href="../pipeline/">Pipeline</a> has every command and what each stage writes.</p>
+<p><a href="../pipeline/">Pipeline</a> has every command, what each stage writes, and the number to check at
+each one.</p>
 
 
 

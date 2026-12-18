@@ -1181,13 +1181,13 @@ explicitly — passing these flags <em>is</em> accepting those terms, so read th
 <span class="w">    </span>--accept-conda-tos<span class="w"> </span>--accept-nvidia-eula<span class="w"> </span>--accept-dataset-tos
 </code></pre></div>
 <h3 id="setupsh-says-torch-260-does-not-exist-offering-only-240-and-241"><code>setup.sh</code> says torch 2.6.0 does not exist, offering only 2.4.0 and 2.4.1</h3>
-<p>You used <code>./setup.sh --new-env</code>. Do not — see the warning in
-<a href="../install/#2-install-the-simulator">step 2</a>. That flag creates its environment without <code>pip</code>, so
+<p>This comes from <code>./setup.sh --new-env</code>, which <a href="../install/#2-install-the-simulator">step 2</a>
+warns against. That flag creates its environment without <code>pip</code>, so
 every <code>pip install</code> in the script targets your <strong>system</strong> Python, and 2.4.x is the newest cu124
 wheel built for it. The versions pip offers you name the interpreter it is installing into.</p>
 <p>Delete the half-built environment (<code>conda env remove -n behavior</code>) and follow step 2 as written.</p>
 <h3 id="after-behavior-1k-torchcudais_available-is-false">After BEHAVIOR-1K, <code>torch.cuda.is_available()</code> is False</h3>
-<p>You skipped the pin in <a href="../install/#2-install-the-simulator">step 2</a>. <code>setup.sh</code> installs its own
+<p>The pin in <a href="../install/#2-install-the-simulator">step 2</a> is what avoids this. <code>setup.sh</code> installs its own
 pinned torch only under <code>--new-env</code>, so an environment you made yourself ends up on whatever
 <code>isaacsim</code> resolves (measured on four clean runs: 2.14.1+cu130, whose wheels cannot drive
 CUDA 12.x). Installing <code>torch==2.6.0+cu124</code> <em>before</em> <code>setup.sh</code> avoids this entirely — measured:
@@ -1301,12 +1301,8 @@ wheels, under <code>site-packages/nvidia/&lt;lib&gt;/include</code>, which no co
 conda's <code>libcusparse-dev</code>: they are the headers your torch was built against.</p>
 <div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">CPATH</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>ls<span class="w"> </span>-d<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import sysconfig;print(sysconfig.get_paths()["purelib"])'</span><span class="k">)</span><span class="s2">"</span>/nvidia/*/include<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>paste<span class="w"> </span>-sd:<span class="k">)</span><span class="s2">:</span><span class="nv">$CPATH</span><span class="s2">"</span>
 </code></pre></div>
-<p>The glob matters: an earlier version of this line listed <code>site-packages/nvidia/</code> with
-<code>os.listdir</code> and so put <code>nvidia/__init__.py/include</code> and <code>nvidia/__pycache__/include</code> on CPATH
-(14 entries where 12 are real), and it raised <code>FileNotFoundError</code> outright when that directory
-did not exist — which is exactly the environment where you would be reading this. The glob
-cannot match a file, and prints nothing instead of failing. If it prints nothing, your torch did
-not come from the <code>nvidia-*</code> wheels and this is not your problem.</p>
+<p>If it prints nothing, your torch did not come from the <code>nvidia-*</code> wheels and this is not your
+problem.</p>
 <h3 id="indexerror-list-index-out-of-range-deep-inside-torch"><code>IndexError: list index out of range</code>, deep inside torch</h3>
 <p>No GPU is visible, so torch cannot tell which architectures to build for — it enumerates visible
 devices and then indexes an empty list. A login node, a build host, or a container started
