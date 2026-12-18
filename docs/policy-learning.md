@@ -31,7 +31,7 @@ their own names, with the generated ones appended after.
 
 ??? note "`create_dataset.py` failed on a filename? Click here"
     `create_dataset.py` parses `demo_<N>.h5`. Generation writes
-    `demo_<demo>_pose_<label>.h5`, which it cannot parse — that is what step 1 is for. Step 1
+    `demo_<demo>_pose_<label>.h5`, which it cannot parse. That is what step 1 is for. Step 1
     makes symlinks, so it costs no disk, but it does write an `original_demo_name` attribute
     into each episode it points at.
 
@@ -42,8 +42,8 @@ way to confirm the episodes are what you think they are.
 ## Train
 
 The training config is a **Python file**, not YAML. Copy one from
-`third_party/imitation/imitation/config/model/` and change two things — the upstream copies point
-at their author's machine:
+`third_party/imitation/imitation/config/model/` and change two things, because the upstream copies
+point at their author's machine:
 
 | field | set it to |
 |---|---|

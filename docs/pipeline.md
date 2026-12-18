@@ -20,21 +20,11 @@ momasplat reconstruct --domain <config> --step object
 momasplat new-variant --recon  <config> --demo <demo>
 ```
 
-| Stage | What it does |
-| --- | --- |
-| `prep` | raw h5 to frames and a merged video |
-| `segment` | finds the object, then stops for your check |
-| `track` | tracks that mask through every frame |
-| `scene` | scene COLMAP, then the Gaussian splat |
-| `scene-up` | the scene vertical and the metric scale |
-| `object` | object reconstruction and alignment |
-| `new-variant` | writes the generation config for the capture |
-
 `--step all` runs them in order, stopping at the mask check. `--force` clears a stage's outputs
 before re-running it.
 
 !!! tip "Answer the object question before paying for the splat"
-    The scene step is COLMAP, then a splat — and the splat is nearly all of the hours. The object
+    The scene step is COLMAP, then a splat, and the splat is nearly all of the hours. The object
     stage only needs the COLMAP model, so you can stop in between:
 
     ```yaml
@@ -71,11 +61,10 @@ momasplat video        --run <run_name>
 ```
 
 `--domain` is the capture type, `sim` or `real`; your own reconstruction is the `--variant`.
-Leave `--variant` off and these read the configs that ship with this repository, which point at
-our artefacts. The two must agree, and `momasplat` refuses a mismatch rather than running it.
+Leave `--variant` off and these read our configs. `momasplat` refuses a mismatch.
 
-`object-poses` writes an overlay beside the object checkpoint — the recorded mask in green, the
-placed model in red. **Look at it.** A score cannot tell you the model is a spray of blobs.
+`object-poses` writes an overlay beside the object checkpoint: recorded mask in green, placed
+model in red. **Look at it.** A score cannot tell you the model is a spray of blobs.
 
 ## Inspecting
 
@@ -140,4 +129,4 @@ Everything here has a working default; these are the overrides.
 | object | object reconstruction, alignment | cameras shared with the scene (needs ≥ 4) |
 | new-variant | `configs/<name>.yaml` for your tree | that it did not warn about an inherited scale |
 | object-poses | object trajectory | overlap against the recorded mask, plus the overlay |
-| generate | novel-viewpoint demonstrations | coverage, gap, signed vertical — then look |
+| generate | novel-viewpoint demonstrations | coverage, gap, signed vertical, then look |
