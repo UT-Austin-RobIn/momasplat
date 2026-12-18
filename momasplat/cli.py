@@ -896,7 +896,7 @@ def _bridge_cmd(args):
                          "scene_units_per_metre in this config -- `momasplat new-variant` "
                          "derives it. There is no safe default: measured on the real capture it "
                          "is 8.67 from demo_46 and 11.31 from demo_120, a 30% disagreement. "
-                         "See docs/troubleshooting.md")
+                         "See notes/troubleshooting-full.md")
     if getattr(args, "check_only", False):
         # Audit the bridge this config already names, without replacing it. A bridge is easy
         # to get wrong and silent when it is, and overwriting one to find out whether it was
@@ -1218,7 +1218,7 @@ def build_parser() -> argparse.ArgumentParser:
     rc.add_argument("--step", default="all",
                     choices=["all"] + list(_recon.STEPS) + list(_recon.EXTRA_STEPS),
                     help="prep -> segment -> track -> scene -> object; `poses` re-runs just "
-                         "the scene step's post-training work (see docs/troubleshooting.md)")
+                         "the scene step's post-training work (see notes/troubleshooting-full.md)")
     rc.add_argument("--gpu")
     rc.add_argument("--dry-run", action="store_true")
     rc.add_argument("--force", action="store_true",

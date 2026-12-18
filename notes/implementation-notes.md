@@ -292,7 +292,7 @@ not depend on the existence of the guess it replaces.
 ---- CHECK: back-project the object into the robot's frame and see whether it lands in the
 hand. Prefer the object-pose file the run will actually use: it encodes the placement
 generation applies, so the check tests the real thing. The 6.3-aligned cloud is a
-fallback, and on some captures its own placement is well off (see docs/troubleshooting.md), so a
+fallback, and on some captures its own placement is well off (see notes/troubleshooting-full.md), so a
 check built on it can score a correct bridge as wrong.
 
 Never a run's centroids.json: that is written by a previous generation run, so with

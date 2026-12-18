@@ -1,3 +1,6 @@
+<h1 align="center">MoMaSplat</h1>
+<h3 align="center">Dynamic Novel-View Demonstration Augmentation for Mobile Manipulation</h3>
+
 <p align="center">
   <img src="docs/assets/images/generated_demos.jpg" alt="MoMaSplat" width="90%"/>
 </p>

@@ -234,7 +234,7 @@ def run(run_dir: str) -> int:
         else:
             print(f"[momasplat] could not measure any pose: no "
                   f"frames/<demo>/<pose>/<frame>_object.png under {run_dir}.")
-            print("[momasplat] That layer is what this check reads -- see docs/troubleshooting.md.")
+            print("[momasplat] That layer is what this check reads -- see notes/troubleshooting-full.md.")
         return 1
 
     origin = [r for r in results if abs(r[0]) < 1e-6]
@@ -369,7 +369,7 @@ def run(run_dir: str) -> int:
               "nothing else here catches them.")
     if bad:
         print(f"\n[momasplat] {bad} pose(s) look decoupled. This is invisible at the origin and "
-              "invisible in\n            robot-coverage numbers -- see docs/troubleshooting.md "
+              "invisible in\n            robot-coverage numbers -- see notes/troubleshooting-full.md "
               '"Two defects that are\n            invisible at the origin pose".')
     # The closing line used to read "every novel pose tracks the origin" whenever `bad` was
     # zero, ignoring the gripper-above and cannot-judge counters -- so a run this very check

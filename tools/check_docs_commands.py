@@ -112,8 +112,9 @@ def _ground_truth_counts():
 COUNT_CLAIMS = [
     (r"\b([A-Za-z]+|\d+) patch files\b", "patch files"),
     # Only a claim about the TOTAL -- "Four submodules are pinned to ..." is a subset and
-    # must not fire. Calibrated against docs/troubleshooting.md, which carries both forms
-    # (AGENTS_REF.md was the original fixture and is no longer shipped).
+    # must not fire. Calibrated against notes/troubleshooting-full.md, which carries both
+    # forms (it was docs/troubleshooting.md until that page was split, and AGENTS_REF.md
+    # before that; neither is shipped now).
     (r"(?:all|holds|has|with|its)\s+\*{0,2}([A-Za-z]+|\d+)\*{0,2}\s+submodules\b", "submodules"),
     (r"patch check says OK for all ([A-Za-z]+|\d+)\s*\n?\s*repos", "patched repos"),
     (r"We modified \*\*([A-Za-z]+|\d+)\*\* of them", "patched repos"),

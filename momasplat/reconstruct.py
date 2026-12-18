@@ -24,7 +24,7 @@ STEPS = ("prep", "segment", "track", "scene", "object")
 
 # `poses` is not a pipeline stage. It is the scene step's post-training work, exposed
 # separately so a scene run that trained fine and failed afterwards can be finished without
-# retraining the splat. See docs/troubleshooting.md.
+# retraining the splat. See notes/troubleshooting-full.md.
 EXTRA_STEPS = ("poses",)
 
 SCRIPTS = {

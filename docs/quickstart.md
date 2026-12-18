@@ -79,7 +79,7 @@ and must match your reconstruction config; `momasplat` refuses a mismatch.
     `scene_units_per_metre` yourself, then check them against the angle `object-poses` prints on
     every run. Do not guess a value to get past the refusal: a wrong vertical looks exactly
     like a bad object model
-    ([why](troubleshooting.md#the-object-placement-is-poor-and-the-reconstruction-looks-fine)).
+    ([why](https://github.com/UT-Austin-RobIn/momasplat/blob/main/notes/troubleshooting-full.md#the-object-placement-is-poor-and-the-reconstruction-looks-fine)).
 
 ## 5. Place the object
 

@@ -396,7 +396,7 @@ def ensure_numpy1() -> None:
                          capture_output=True, text=True)
     v2 = (out.stdout or "").strip()
     print(f"  numpy now {v2}" + ("" if not v2.startswith("2") else
-          "  still 2.x -- object splat training will fail; see docs/troubleshooting.md"))
+          "  still 2.x -- object splat training will fail; see notes/troubleshooting-full.md"))
 
 
 def ensure_cuda_toolkit() -> str:
