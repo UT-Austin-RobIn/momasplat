@@ -154,6 +154,15 @@ Sim(3) this code fits is uniform, as the paper specifies.
 **Per-demo placement by mask triangulation**, not the Sim(3) as written. Measured 0.68 IoU versus
 0.106 for the Sim(3) placement.
 
+**A bearing filter on the candidate rotations.** `object-poses` discards any candidate that
+would face the camera with a side of the object the reconstruction never observed, more than
+`MOMASPLAT_OBS_MAX` (35 deg) from the nearest object-BA camera. Not in the paper.
+
+> Measured both ways on real demo_59, 2026-12-18. The filter drops 9 of 13 candidates, and the
+> result is unchanged: **0.899 either way**, the same winner ("as reconstructed"). It earns its
+> keep where the silhouette genuinely cannot discriminate, which is a near-cylinder seen from one
+> bearing cluster, i.e. sim. `MOMASPLAT_OBS_MAX=999` turns it off.
+
 **An upright prior** on the object's long axis.
 
 > ★ **RE-MEASURED BOTH WAYS ON BOTH DOMAINS, 2026-12-03**, with `MOMASPLAT_UPRIGHT_PRIOR=0`
