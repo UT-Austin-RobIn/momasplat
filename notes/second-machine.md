@@ -57,7 +57,7 @@ for the generation step, which is comparatively cheap.
 ## 1. Get the code
 
 ```bash
-git clone --recurse-submodules https://github.com/arnavbalaji/momasplat.git
+git clone --recurse-submodules https://github.com/UT-Austin-RobIn/momasplat.git
 cd momasplat
 ```
 

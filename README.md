@@ -13,7 +13,7 @@
   &nbsp;·&nbsp;
   📄 <a href="https://arxiv.org/abs/2611.08372"><b>Paper</b></a>
   &nbsp;·&nbsp;
-  📚 <a href="https://arnavbalaji.github.io/momasplat/"><b>Documentation</b></a>
+  📚 <a href="https://robin-lab.cs.utexas.edu/momasplat/documentation/"><b>Documentation</b></a>
 </p>
 
 Visuomotor policies are highly sensitive to camera viewpoint, and on a mobile manipulator the
@@ -28,7 +28,7 @@ into a new demonstration. Simulated and real captures run the same stages with t
 ## Install
 
 ```bash
-git clone --recurse-submodules https://github.com/arnavbalaji/momasplat.git
+git clone --recurse-submodules https://github.com/UT-Austin-RobIn/momasplat.git
 cd momasplat
 export PATH="$PWD/bin:$PATH"
 ```
@@ -61,9 +61,9 @@ first and it leaves yours alone.
 installing, but on a fresh clone it reports every component missing and exits non-zero, which is
 the correct answer rather than a failure — so it is not part of the sequence above.
 
-**[Full instructions →](https://arnavbalaji.github.io/momasplat/install/)** ·
-[Quickstart](https://arnavbalaji.github.io/momasplat/quickstart/) ·
-[Troubleshooting](https://arnavbalaji.github.io/momasplat/troubleshooting/)
+**[Full instructions →](https://robin-lab.cs.utexas.edu/momasplat/documentation/install/)** ·
+[Quickstart](https://robin-lab.cs.utexas.edu/momasplat/documentation/quickstart/) ·
+[Troubleshooting](https://robin-lab.cs.utexas.edu/momasplat/documentation/troubleshooting/)
 
 ## Citation
 

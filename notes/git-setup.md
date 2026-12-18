@@ -72,7 +72,7 @@ git checkout -b main
 git add README.md INSTALL.md .gitignore \
         bin/ scripts/ momasplat/ configs/ docs/ patches/ env/ tools/
 git commit -m "MoMaSplat release: per-stage scripts, unified CLI, layered configs, docs"
-git remote add origin git@github.com:arnavbalaji/momasplat.git
+git remote add origin git@github.com:UT-Austin-RobIn/momasplat.git
 git push -u origin main
 ```
 

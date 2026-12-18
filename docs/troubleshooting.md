@@ -324,9 +324,6 @@ momasplat reconstruct --domain <config> --step poses
 
 ## Still stuck?
 
-[`AGENTS_REF.md`](https://github.com/arnavbalaji/momasplat/blob/main/AGENTS_REF.md) in the
-repository is the long-form version: every failure mode, what caused it, and the measurement
-that settled it. It is written to be handed to a coding agent — if you are using one, give it
-that file. Otherwise, open an issue — include your OS, GPU and driver version, the output of
-`momasplat check`, and the exact command with its traceback. `MOMASPLAT_TRACEBACK=1` gives the
-full traceback instead of the one-paragraph message.
+Open an issue — include your OS, GPU and driver version, the output of `momasplat check`, and
+the exact command with its traceback. `MOMASPLAT_TRACEBACK=1` gives the full traceback instead
+of the one-paragraph message.

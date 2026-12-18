@@ -24,7 +24,3 @@ interaction, not just a static background.
 - [Policy learning](policy-learning.md) — training on the generated demonstrations
 - [Troubleshooting](troubleshooting.md) — the failures that actually happen, and what to do about
   them
-
-!!! tip "Using an AI agent to help you set this up?"
-    Hand it [`AGENTS_REF.md`](https://github.com/arnavbalaji/momasplat/blob/main/AGENTS_REF.md)
-    from the repository — the long-form record of what goes wrong and why.

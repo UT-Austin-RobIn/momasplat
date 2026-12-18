@@ -10,12 +10,12 @@
 Isaac Sim is the only hard part of this install, and it does not work on every machine. If it
 will not install you are not stuck — it is used by one step only, the inverse kinematics inside
 generation, and all of reconstruction runs without it. See
-[`notes/second-machine.md`](https://github.com/arnavbalaji/momasplat/blob/main/notes/second-machine.md).
+[`notes/second-machine.md`](https://github.com/UT-Austin-RobIn/momasplat/blob/main/notes/second-machine.md).
 
 ## 1. Clone the repository
 
 ```bash
-git clone --recurse-submodules https://github.com/arnavbalaji/momasplat.git
+git clone --recurse-submodules https://github.com/UT-Austin-RobIn/momasplat.git
 cd momasplat
 export PATH="$PWD/bin:$PATH"
 ```

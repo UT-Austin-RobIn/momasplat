@@ -16,7 +16,6 @@ precondition. The sign is left unresolved on purpose; ``_support_plane_placement
 from the image. Validate the result with the angle ``object-poses`` prints against the recorded
 object's direction.
 
-See ``AGENTS_REF.md`` for the calibration and the three estimators that failed it.
 """
 import os
 import glob

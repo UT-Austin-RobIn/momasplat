@@ -57,7 +57,7 @@ def candidates(text):
 
 
 def md_files():
-    out = [os.path.join(HERE, f) for f in ("README.md", "INSTALL.md", "AGENTS_REF.md")]
+    out = [os.path.join(HERE, f) for f in ("README.md", "INSTALL.md")]
     for d in ("docs", "notes"):
         root = os.path.join(HERE, d)
         for dirpath, _dirs, names in os.walk(root):
