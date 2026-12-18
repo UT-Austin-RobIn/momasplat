@@ -47,6 +47,13 @@ jobs:
       - name: Publish into the website branch
         run: |
           set -euo pipefail
+          # Only the repository that SERVES the site has a `website` branch. A fork, or the
+          # personal mirror this started life in, has none -- publishing there is not
+          # applicable, and exiting 128 on it is noise on every push, not a defect.
+          if ! git ls-remote --exit-code --heads origin website >/dev/null 2>&1; then
+            echo "no website branch on this remote; nothing to publish"
+            exit 0
+          fi
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           # The refspec is NOT optional. actions/checkout leaves remote.origin.fetch as
