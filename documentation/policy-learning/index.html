@@ -591,9 +591,9 @@ point at their author's machine:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># The trainer calls wandb unconditionally. Drop WANDB_MODE if you have an account.</span>
 <span class="nv">WANDB_MODE</span><span class="o">=</span>disabled<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>imitation.scripts.train<span class="w"> </span>--config<span class="w"> </span>&lt;your_config&gt;.py<span class="w"> </span>--exp_name<span class="w"> </span>&lt;run_name&gt;
 </code></pre></div>
-<p>Checkpoints land in <code>&lt;output_dir&gt;/&lt;exp_name&gt;/</code> as <code>weights_ep&lt;N&gt;.pth</code>, every
-<code>save_every_n_epochs</code> (10 in the shipped configs), alongside a per-epoch training visualisation.
-<code>--resume &lt;checkpoint&gt;.pth</code> continues from one.</p>
+<p>Checkpoints land in <code>&lt;output_dir&gt;/&lt;exp_name&gt;/weights/</code> as <code>weights_ep&lt;N&gt;.pth</code>, every
+<code>save_every_n_epochs</code> (10 in the shipped configs), with training visualisations beside them in
+<code>training_vis/</code>. <code>--resume &lt;checkpoint&gt;.pth</code> continues from one.</p>
 <h2 id="two-things-that-fail-quietly">Two things that fail quietly</h2>
 <p><strong>Observation keys get dropped silently.</strong> <code>create_dataset.py</code> skips keys that are absent or have
 zero variance. Two matter here: <code>base</code> is a <em>viewpoint label</em>, so including it leaks the
