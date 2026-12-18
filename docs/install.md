@@ -59,8 +59,7 @@ python -c "import omnigibson, torch; print(torch.__version__, torch.cuda.is_avai
 Expect **`2.6.0+cu124 True`**. That means the pin held — go straight to step 4.
 
 ??? warning "Didn't print that? Click here"
-    You skipped the torch pin above. This repairs it, and is safe to run after Isaac is already
-    installed:
+    This repairs the pin, and is safe to run after Isaac is installed:
 
     ```bash
     python install.py --fix-torch

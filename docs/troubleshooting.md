@@ -45,15 +45,15 @@ explicitly — passing these flags *is* accepting those terms, so read them firs
 
 ### `setup.sh` says torch 2.6.0 does not exist, offering only 2.4.0 and 2.4.1
 
-You used `./setup.sh --new-env`. Do not — see the warning in
-[step 2](install.md#2-install-the-simulator). That flag creates its environment without `pip`, so
+This comes from `./setup.sh --new-env`, which [step 2](install.md#2-install-the-simulator)
+warns against. That flag creates its environment without `pip`, so
 every `pip install` in the script targets your **system** Python, and 2.4.x is the newest cu124
 wheel built for it. The versions pip offers you name the interpreter it is installing into.
 
 Delete the half-built environment (`conda env remove -n behavior`) and follow step 2 as written.
 
 ### After BEHAVIOR-1K, `torch.cuda.is_available()` is False
-You skipped the pin in [step 2](install.md#2-install-the-simulator). `setup.sh` installs its own
+The pin in [step 2](install.md#2-install-the-simulator) is what avoids this. `setup.sh` installs its own
 pinned torch only under `--new-env`, so an environment you made yourself ends up on whatever
 `isaacsim` resolves (measured on four clean runs: 2.14.1+cu130, whose wheels cannot drive
 CUDA 12.x). Installing `torch==2.6.0+cu124` *before* `setup.sh` avoids this entirely — measured:
@@ -214,12 +214,8 @@ conda's `libcusparse-dev`: they are the headers your torch was built against.
 export CPATH="$(ls -d "$(python -c 'import sysconfig;print(sysconfig.get_paths()["purelib"])')"/nvidia/*/include 2>/dev/null | paste -sd:):$CPATH"
 ```
 
-The glob matters: an earlier version of this line listed `site-packages/nvidia/` with
-`os.listdir` and so put `nvidia/__init__.py/include` and `nvidia/__pycache__/include` on CPATH
-(14 entries where 12 are real), and it raised `FileNotFoundError` outright when that directory
-did not exist — which is exactly the environment where you would be reading this. The glob
-cannot match a file, and prints nothing instead of failing. If it prints nothing, your torch did
-not come from the `nvidia-*` wheels and this is not your problem.
+If it prints nothing, your torch did not come from the `nvidia-*` wheels and this is not your
+problem.
 
 ### `IndexError: list index out of range`, deep inside torch
 No GPU is visible, so torch cannot tell which architectures to build for — it enumerates visible
