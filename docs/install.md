@@ -8,9 +8,8 @@
   [BEHAVIOR-1K](https://github.com/StanfordVL/BEHAVIOR-1K) documentation
 
 Isaac Sim is the only hard part of this install, and it does not work on every machine. If it
-will not install you are not stuck — it is used by one step only, the inverse kinematics inside
-generation, and all of reconstruction runs without it. See
-[`notes/second-machine.md`](https://github.com/UT-Austin-RobIn/momasplat/blob/main/notes/second-machine.md).
+will not install you are not stuck: everything except `generate` runs without it, and
+[step 2](#2-install-the-simulator) says what to skip.
 
 ## 1. Clone the repository
 
@@ -29,13 +28,13 @@ The pipeline lives in `third_party/` as twelve submodules, so a plain clone leav
 
 ## 2. Install the simulator
 
-Make the environment yourself so it has the name the rest of this uses, pin torch, then let
-BEHAVIOR-1K's script fill in the rest:
-
 ```bash
+# Keep `pip` on this line. setup.sh calls bare `pip`, and an environment without one installs
+# into your system Python instead. Same reason not to use `setup.sh --new-env`.
 conda create -n momasplat_gen python=3.10 pip setuptools -c conda-forge -y
 conda activate momasplat_gen
 
+# Pin torch before setup.sh, or you land on a build that cannot see your GPU.
 python -m pip install torch==2.6.0+cu124 torchvision==0.21.0+cu124 \
     --index-url https://download.pytorch.org/whl/cu124
 
@@ -44,15 +43,12 @@ cd third_party/BEHAVIOR-1K
 cd ../..
 ```
 
-Two things there are load-bearing. `pip` has to be on the `conda create` line, or the setup
-script's bare `pip` installs into another environment without saying so — which is also why you
-should not use `setup.sh --new-env`. And torch has to be pinned *before* `setup.sh` runs, or you
-end up on a build that cannot see your GPU.
+??? note "Can't install Isaac Sim? You can still run everything except `generate`"
+    Isaac is reached by one step: the inverse kinematics inside `generate`. Reconstruction,
+    `bridge`, `object-poses`, `verify` and `video` all run without it.
 
-??? note "What those `setup.sh` flags do"
-    `--bddl` is not optional, `--omnigibson` refuses without it. `--dataset` downloads the Tiago
-    assets that generation renders, and is 36 GB. Add `--accept-conda-tos --accept-nvidia-eula
-    --accept-dataset-tos` to run it unattended.
+    Skip the `setup.sh` block above and carry on from step 4. `momasplat check` will report
+    `omnigibson` as the only thing missing.
 
 ## 3. Check torch survived
 

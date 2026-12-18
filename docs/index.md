@@ -7,14 +7,13 @@
 <p align="center"><i>Twenty pick-and-place demonstrations generated from base poses the robot never occupied.</i></p>
 
 MoMaSplat generates new robot manipulation demonstrations from ones you already have, seen from
-**camera viewpoints that were never recorded**. The scene and the manipulated object are
-reconstructed as 3D Gaussian splats, the robot is re-rendered in simulation from a new base pose,
-and the three layers are composited into a new demonstration.
+**camera viewpoints that were never recorded**.
 
-Visuomotor policies trained by imitation are highly sensitive to camera viewpoint, and a mobile
-manipulator's camera moves with its base. MoMaSplat turns one recorded demonstration into many,
-each from a base pose the robot never actually occupied — including the dynamic object
-interaction, not just a static background.
+Visuomotor policies are sensitive to camera viewpoint, and a mobile manipulator's camera moves
+with its base, so a policy trained from one parking spot tends not to transfer to another.
+MoMaSplat reconstructs the scene and the manipulated object as separate 3D Gaussian splats,
+re-renders the robot in simulation from a new base pose, and composites the three layers into a
+new demonstration. The moving object is re-rendered too, not only the static background.
 
 ## Documentation
 
