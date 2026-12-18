@@ -51,11 +51,13 @@ point at their author's machine:
 | `train_config.output_dir` | where checkpoints and visualisations go |
 
 ```bash
-python -m imitation.scripts.train --config <your_config>.py --exp_name <run_name>
+# The trainer calls wandb unconditionally. Drop WANDB_MODE if you have an account.
+WANDB_MODE=disabled python -m imitation.scripts.train --config <your_config>.py --exp_name <run_name>
 ```
 
-Checkpoints land in `<output_dir>/<exp_name>/` as `weights_ep<N>.pth`, alongside a per-epoch
-training visualisation. `--resume <checkpoint>.pth` continues from one.
+Checkpoints land in `<output_dir>/<exp_name>/` as `weights_ep<N>.pth`, every
+`save_every_n_epochs` (10 in the shipped configs), alongside a per-epoch training visualisation.
+`--resume <checkpoint>.pth` continues from one.
 
 ## Two things that fail quietly
 
