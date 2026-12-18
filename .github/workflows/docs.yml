@@ -1,7 +1,15 @@
-# Builds the MkDocs site on every push to main and publishes it to GitHub Pages.
+# Builds the MkDocs site on every push to main and publishes it INTO the `website` branch
+# under documentation/, so it is served at
+#   https://robin-lab.cs.utexas.edu/momasplat/documentation/
 #
-# One-time setup in the repository: Settings -> Pages -> Build and deployment ->
-# Source: "GitHub Actions". Without that the deploy step fails with a 404.
+# It does NOT deploy to GitHub Pages directly, and that is deliberate: a repository has one
+# Pages site, and this one serves the project website from the `website` branch. A workflow
+# publishing an Actions artifact would take that slot and replace the website. Writing the
+# built HTML into the website branch lets both live at one domain, which is also how the
+# lab's oopsieverse site serves its documentation.
+#
+# Repository setup, one time: Settings -> Pages -> Source: "Deploy from a branch",
+# Branch: `website` / `(root)`.
 name: documentation
 
 on:
@@ -15,17 +23,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
-# Let a running deploy finish rather than cancelling it half-published.
 concurrency:
-  group: pages
+  group: docs-to-website
   cancel-in-progress: false
 
 jobs:
-  build:
+  build-and-publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,19 +40,27 @@ jobs:
           cache: pip
           cache-dependency-path: env/requirements-docs.txt
       - run: pip install -r env/requirements-docs.txt
-      # --strict turns a broken internal link into a failed build rather than a 404
-      # that nobody notices until a reader hits it.
-      - run: mkdocs build --strict
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
+      # --strict turns a broken internal link into a failed build rather than a 404 that
+      # nobody notices until a reader hits it.
+      - run: mkdocs build --strict --site-dir "$RUNNER_TEMP/site"
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publish into the website branch
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin website --depth 1
+          git worktree add "$RUNNER_TEMP/website" origin/website
+          rm -rf "$RUNNER_TEMP/website/documentation"
+          mkdir -p "$RUNNER_TEMP/website/documentation"
+          cp -r "$RUNNER_TEMP/site/." "$RUNNER_TEMP/website/documentation/"
+          # Jekyll would otherwise drop MkDocs' _* asset directories.
+          touch "$RUNNER_TEMP/website/.nojekyll"
+          cd "$RUNNER_TEMP/website"
+          git add -A documentation .nojekyll
+          if git diff --cached --quiet; then
+            echo "documentation unchanged; nothing to publish"
+            exit 0
+          fi
+          git commit -m "docs: rebuild documentation/ from ${GITHUB_SHA::7}"
+          git push origin HEAD:website
